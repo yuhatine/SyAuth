@@ -146,11 +146,24 @@ public final class BedrockAuthService {
    * @param player joined player
    */
   public void handleJoin(Player player) {
+    handleJoin(player, false);
+  }
+
+  /**
+   * Runs the Bedrock auto-registration/auto-login flow for a verified player.
+   *
+   * @param player joined player
+   * @param registered whether the pre-login check found an existing account, used only for the
+   *     fallback prompt when identity resolution unexpectedly fails
+   */
+  public void handleJoin(Player player, boolean registered) {
     Objects.requireNonNull(player, "player cannot be null");
     SyAuthConfig config = config();
     Optional<BedrockIdentity> identityOpt = bridge.identity(player.getUniqueId(), player.getName());
     if (config == null || identityOpt.isEmpty()) {
-      coordinator.startSession(player, AuthState.UNAUTHENTICATED_REGISTERED);
+      coordinator.startSession(
+          player,
+          registered ? AuthState.UNAUTHENTICATED_REGISTERED : AuthState.UNAUTHENTICATED_NEW);
       return;
     }
     BedrockIdentity identity = identityOpt.get();
@@ -178,6 +191,11 @@ public final class BedrockAuthService {
 
   private void completeJoin(
       Player player, BedrockIdentity identity, String ip, BedrockAuthOutcome outcome) {
+    if (!player.isOnline()) {
+      // The player disconnected while account work was in flight. Never authenticate an offline
+      // player or dispatch events for a session that no longer exists.
+      return;
+    }
     SyAuthConfig config = config();
     String nameKey = NameNormalizer.toKey(player.getName());
 

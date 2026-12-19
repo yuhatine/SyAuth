@@ -93,7 +93,7 @@ public final class JoinQuitListener implements Listener {
 
     PreLoginCache.PreLoginSession session = sessionOpt.get();
     if (bedrockAuth != null && bedrockAuth.shouldHandleJoin(player, session.challengeRequired())) {
-      bedrockAuth.handleJoin(player);
+      bedrockAuth.handleJoin(player, session.registered());
       return;
     }
     if (session.registered() && authCoordinator.tryRestoreSession(player)) {
