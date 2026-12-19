@@ -95,6 +95,40 @@ SOFTWARE.
 
 ---
 
+## 0.3 HikariCP
+
+- Component: connection pooling (`com.zaxxer:HikariCP:6.3.0`), shaded and relocated to
+  `com.syauth.libs.hikari` inside the SyAuth artifacts.
+- Project Source: https://github.com/brettwooldridge/HikariCP
+- License: Apache License, Version 2.0 — full text: https://www.apache.org/licenses/LICENSE-2.0.txt
+
+## 0.4 MySQL Connector/J
+
+- Component: MySQL/MariaDB JDBC driver (`com.mysql:mysql-connector-j:9.7.0`), shaded and relocated
+  to `com.syauth.libs.mysql` inside the SyAuth artifacts.
+- Project Source: https://dev.mysql.com/downloads/connector/j/
+- License: The GNU General Public License, v2 with Universal FOSS Exception, v1.0
+  (https://www.mysql.com/legal/opensource/)
+- Note: distributed in unmodified form; see the MySQL Connector/J `LICENSE` file in the Maven
+  distribution for the complete terms.
+
+## 0.5 snakeyaml
+
+- Component: YAML parser used by the Velocity module (`org.yaml:snakeyaml:2.3`), shaded and
+  relocated to `com.syauth.libs.snakeyaml`.
+- Project Source: https://github.com/snakeyaml/snakeyaml
+- License: Apache License, Version 2.0 — full text: https://www.apache.org/licenses/LICENSE-2.0.txt
+
+## 0.6 Velocity API
+
+- Component: `com.velocitypowered:velocity-api:4.4.1`, **compile-time only** in the Velocity
+  module; provided by the Velocity proxy at runtime and never redistributed.
+- Project Source: https://github.com/PaperMC/Velocity
+- License: GPL-3.0 (the Velocity server project). SyAuth's Velocity module compiles against the
+  API and does not incorporate Velocity sources.
+
+---
+
 ## 1. SecLists - 10k Most Common Passwords
 
 - Component: `Passwords/Common-Credentials/10k-most-common.txt`

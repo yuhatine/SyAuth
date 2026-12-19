@@ -16,6 +16,7 @@ import com.syauth.core.net.IpPolicy;
 import com.syauth.platform.paper.auth.NetworkSessionManager;
 import com.syauth.platform.paper.auth.PlayerAuthCoordinator;
 import com.syauth.platform.paper.config.SyAuthConfig;
+import com.syauth.platform.paper.dialog.DialogService;
 import com.syauth.platform.paper.message.MessageService;
 import com.syauth.platform.paper.scheduler.SchedulerAdapter;
 import com.syauth.platform.paper.storage.SqliteMysqlMigrator;
@@ -56,6 +57,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
   private final com.syauth.platform.paper.antibot.AntiBotService antiBotService;
   private final NetworkSessionManager sessionManager;
   private final Path dataFolder;
+  private final DialogService dialogService;
 
   public AdminCommand(
       AccountService accountService,
@@ -73,6 +75,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         reloadHandler,
         null,
         null,
+        null,
         null);
   }
 
@@ -85,7 +88,8 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
       Consumer<CommandSender> reloadHandler,
       com.syauth.platform.paper.antibot.AntiBotService antiBotService,
       NetworkSessionManager sessionManager,
-      Path dataFolder) {
+      Path dataFolder,
+      DialogService dialogService) {
     this.accountService = Objects.requireNonNull(accountService, "accountService cannot be null");
     this.coordinator = Objects.requireNonNull(coordinator, "coordinator cannot be null");
     this.schedulerAdapter =
@@ -96,10 +100,26 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
     this.antiBotService = antiBotService;
     this.sessionManager = sessionManager;
     this.dataFolder = dataFolder;
+    this.dialogService = dialogService;
   }
 
   @Override
   public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+    if (args != null && args.length > 0 && "dialog".equalsIgnoreCase(args[0])) {
+      if (!(sender instanceof Player player)) {
+        messageService.send(sender, "command.player-only");
+        return true;
+      }
+      if (!player.hasPermission("syauth.dialog")) {
+        messageService.send(player, "admin.no-permission");
+        return true;
+      }
+      if (dialogService != null && dialogService.openStatus(player)) {
+        return true;
+      }
+      messageService.send(player, "admin.dialog-unavailable");
+      return true;
+    }
     if (!sender.hasPermission("syauth.admin")) {
       messageService.send(sender, "admin.no-permission");
       return true;

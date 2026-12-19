@@ -220,12 +220,12 @@ Decision (per spec "prioritize a reliable solution without unnecessary infrastru
 | Stage | Work | Acceptance | Status |
 |---|---|---|---|
 | 1 | Architecture review, this plan | Plan complete | [x] |
-| 2 | MySQL provider, pooling, repositories, config, migration, tests | SQLite suite green + MariaDB-backed suite green | [ ] |
-| 3 | Velocity module, gate, messaging, shared storage | Velocity unit tests green, jar produced | [ ] |
-| 4 | Persistent sessions (tokens, expiry, revocation, sync, Floodgate) | Session tests green, admin commands work | [ ] |
-| 5 | Dialogs (reflection layer, login/register/status, config, fallback) | Dialog tests green, boot matrix detects dialog API | [ ] |
-| 6 | Testing & security review | All suites green incl. regression | [ ] |
-| 7 | Docs, README, changelog, CI, commit + push | Docs complete, pushed to fork | [ ] |
+| 2 | MySQL provider, pooling, repositories, config, migration, tests | SQLite suite green + MariaDB-backed suite green | [x] |
+| 3 | Velocity module, gate, messaging, shared storage | Velocity unit tests green, jar produced | [x] |
+| 4 | Persistent sessions (tokens, expiry, revocation, sync, Floodgate) | Session tests green, admin commands work | [x] |
+| 5 | Dialogs (reflection layer, login/register/status, config, fallback) | Dialog tests green, boot matrix detects dialog API | [x] |
+| 6 | Testing & security review | All suites green incl. regression | [x] |
+| 7 | Docs, README, changelog, CI, commit + push | Docs complete, pushed to fork | [x] |
 
 ### Deviations from the proposal (recorded as decided)
 
@@ -247,5 +247,84 @@ Decision (per spec "prioritize a reliable solution without unnecessary infrastru
 
 ## Post-implementation results
 
-(Updated at the end of implementation: completed tasks, actual deviations, test results,
-final commit hash.)
+### Completed
+
+- [x] **MySQL/MariaDB** (`core/storage`): `DatabaseType`, `DatabaseConfig`, `MysqlSettings`,
+  `PoolSettings`, `ConnectionSource`, `MySQLAccountRepository` (idempotent DDL, `syauth_meta`
+  schema version, `INSERT IGNORE` conflict handling, utf8mb4), `JdbcSessionRepository` (portable
+  SQL + dialect DDL), `DatabaseFactory` (HikariCP 6.3.0 + mysql-connector-j 9.7.0, shaded and
+  relocated, driver resolved across relocation, startup `SELECT 1`, fail-closed exceptions, no
+  credential logging), `StorageHandle`. SQLite behavior is unchanged and its full suite stays
+  green. Config extended under `storage.mysql.*` with validation; `config-version` 5.
+- [x] **Migration**: `/syauth migrate mysql backup-confirmed` (`SqliteMysqlMigrator`): read-only
+  SQLite source, additive inserts with conflict skipping, audit copy only into an empty target,
+  counts-only logging, explicit confirmation flag.
+- [x] **Persistent sessions**: `SessionRecord`/`SessionRepository`/`SessionService` (SecureRandom
+  tokens stored only as SHA-256, server-side expiry, revocation, sliding refresh that never
+  revives expired sessions, bound IP, latest lookup); Paper `NetworkSessionManager` (pre-login
+  async validation fail-closed, join restore as `AuthMethod.SESSION`, 60 s database revalidation of
+  online players, logout/password-change/admin revocation, events); admin commands
+  `/syauth session [revoke|revokeall]`; public events `PlayerSessionCreatedEvent`,
+  `PlayerSessionExpiredEvent`, `PlayerSessionRevokedEvent`, `PlayerUnauthenticatedEvent`,
+  `PlayerServerSwitchEvent`; `AuthMethod.CHANGEPASSWORD`.
+- [x] **Velocity module** (`velocity/`): Velocity 4.4.1 API, Java 25 module, manual
+  `velocity-plugin.json`, snakeyaml config loader with validation, `ServerGate`, `AuthStateCache`,
+  `VelocityConnectionListener` (PostLogin lookup, initial-server routing, ServerPreConnect gate,
+  switch protection, disconnect cleanup, signed message ingestion with backend-only source check),
+  `NetworkMessagesBridge`; core `NetworkMessageCodec` (HMAC-SHA256, version, timestamp window,
+  nonce) + `ReplayGuard`; Paper `VelocityMessageBridge` with channel registration; shared DB stays
+  authoritative when messaging is disabled.
+- [x] **Dialogs** (`platform-paper/dialog`): `DialogSupport` runtime-reflection bridge to the
+  Paper Dialog API (no compile-time dependency on the 1.21.7+ API), `DialogOpener` seam,
+  `DialogService` orchestration (login, registration, status dialogs; reopen on failure; in-flight
+  duplicate guard; same `AccountService` + throttle pipeline as commands; prompt suppression when
+  chat fallback is disabled), coordinator hooks, `/syauth dialog` (`syauth.dialog` permission),
+  configuration validation, and automatic fallback to chat/commands when disabled or unsupported.
+- [x] **Testing**: unit/integration suites across core, paper, velocity; real MariaDB integration
+  tests for repositories and sessions; boot matrix asserts per-version dialog availability.
+- [x] **Docs & CI**: six new docs + updated README/CHANGELOG/CONFIGURATION/COMMANDS/PERMISSIONS/
+  SECURITY/COMPATIBILITY/MANUAL_TESTS/THIRD-PARTY-NOTICES; CI build job (Paper + Velocity jars),
+  MySQL/MariaDB service matrix, compatibility matrix with dialog expectations.
+- [x] **Additional fix found during work**: `HashService` completed futures before zeroing password
+  arrays; zeroing now happens before completion (security + determinism).
+
+### Actual results
+
+- `./gradlew clean build` (SQLite mode): **326 -> 380+ tests green**; exact counts reported in
+  the final task report.
+- MariaDB 10.11 (local, real server): all 13 MySQL storage/session integration tests pass when
+  `SYAUTH_TEST_MYSQL_*` variables are set; skipped (never faked) when unset.
+- Paper boot matrix (real servers, local Java 25): 1.21.4, 1.21.9, 1.21.11, 26.1.2, 26.2, 26.3,
+  26.4 all PASS; dialogs detected as `chat-fallback` on 1.21.4 and `native` on 1.21.9+.
+- MySQL-backed Paper 1.21.4 boot verified: `Storage backend: MYSQL (schema initialized, pool of 4)`.
+- One intermittent pre-existing test race was root-caused (`HashService`) and fixed.
+
+### Deviations / limitations (final)
+
+1. **Config structure**: used the existing `storage:` section (`storage.type: sqlite|mysql`,
+   `storage.sqlite-file` kept, new `storage.mysql.*`) rather than a new top-level `database:`.
+2. **Session duration** uses integer minutes (`session.expiration-minutes`) rather than a `30m`
+   string, matching `session.timeout-minutes`.
+3. **Messages**: plugin messaging via `syauth:v1` requires a shared secret; without it the system
+   runs on shared-database polling (correctness is unaffected). Redis is out of scope.
+4. **Velocity runtime**: Velocity 4.x (Java 25) only; Velocity 3.x is not targeted. A live
+   multi-server Velocity run was not possible in this environment — Velocity logic is covered by
+   unit tests and the proxy setup is documented in `MANUAL_TESTS.md` §23.
+5. **MySQL 8**: local verification used MariaDB 10.11 only; MySQL 8.0 is exercised by the CI
+   database matrix (`mysql:8.0` service) using the same Connector/J path.
+6. **Dialogs**: native dialog rendering itself requires a real client; reflection bridge is
+   verified on real Paper servers (detection + availability logging), while the orchestration is
+   covered by unit tests with a fake opener. Client-driven checks are in `MANUAL_TESTS.md` §22.
+7. **Hot-reload of shared secret**: `network.shared-secret` is read dynamically by the Paper
+   sender but the Velocity side reads it at startup; change it with matching restarts.
+8. **Velocity-side session creation**: sessions are only created by authenticated backends (the
+   proxy validates, it does not authenticate), matching the trust model: passwords are never sent
+   to the proxy.
+9. **Jars**: Paper jar is ~12 MB (MySQL Connector/J + HikariCP shaded, no `minimize()` because the
+   JDBC driver is loaded reflectively).
+10. **License**: unchanged from Stage 1/2 — no license added; fork push authorized by owner.
+
+### Final commit
+
+See `git log` on `development`; the Stage 3 work is pushed to `origin` (`yuhatine/SwiftLogin`)
+only, never to `upstream`.

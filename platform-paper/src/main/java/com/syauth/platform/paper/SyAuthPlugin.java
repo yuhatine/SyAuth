@@ -44,6 +44,8 @@ import com.syauth.platform.paper.command.UnregisterCommand;
 import com.syauth.platform.paper.config.ConfigLoadResult;
 import com.syauth.platform.paper.config.ConfigLoader;
 import com.syauth.platform.paper.config.SyAuthConfig;
+import com.syauth.platform.paper.dialog.DialogService;
+import com.syauth.platform.paper.dialog.DialogSupport;
 import com.syauth.platform.paper.guard.FailClosedGuard;
 import com.syauth.platform.paper.guard.RuntimeRequirements;
 import com.syauth.platform.paper.listener.CommandGate;
@@ -94,6 +96,7 @@ public final class SyAuthPlugin extends JavaPlugin {
   private SessionService sessionService;
   private NetworkSessionManager sessionManager;
   private VelocityMessageBridge velocityMessageBridge;
+  private DialogService dialogService;
   private StorageExecutor storageExecutor;
   private HashService hashService;
   private AccountService accountService;
@@ -342,6 +345,29 @@ public final class SyAuthPlugin extends JavaPlugin {
               auditService,
               getLogger());
       getServer().getPluginManager().registerEvents(new SessionAuthListener(), this);
+      this.dialogService =
+          new DialogService(
+              schedulerAdapter,
+              accountService,
+              authStateRegistry,
+              coordinator,
+              messageService,
+              () -> this.config,
+              sessionManager,
+              getLogger(),
+              DialogSupport.NATIVE);
+      coordinator.setSessionStartHook(dialogService::onSessionStarted);
+      coordinator.setPromptSuppressor(dialogService::suppressReminder);
+      if (dialogService.isEnabled()) {
+        if (dialogService.isSupported()) {
+          getLogger().info("Native authentication dialogs enabled (Paper Dialog API detected).");
+        } else {
+          getLogger()
+              .info(
+                  "Native Dialog API unavailable on this Paper version; authentication uses chat"
+                      + " prompts and commands.");
+        }
+      }
       this.velocityMessageBridge =
           new VelocityMessageBridge(
               this, () -> this.config != null ? this.config.network().sharedSecret() : "");
@@ -441,7 +467,8 @@ public final class SyAuthPlugin extends JavaPlugin {
               this::reloadConfiguration,
               antiBotService,
               sessionManager,
-              getDataFolder().toPath());
+              getDataFolder().toPath(),
+              dialogService);
       getCommand("syauth").setExecutor(adminCmd);
       getCommand("syauth").setTabCompleter(adminCmd);
 
@@ -788,6 +815,10 @@ public final class SyAuthPlugin extends JavaPlugin {
 
   public NetworkSessionManager getSessionManager() {
     return sessionManager;
+  }
+
+  public DialogService getDialogService() {
+    return dialogService;
   }
 
   /** Internal listener creating centralized sessions after every successful authentication. */

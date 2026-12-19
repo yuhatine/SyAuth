@@ -350,3 +350,69 @@ that purpose. Report which items were actually executed — never claim a check 
   - *Steps*: Remove Floodgate with `bedrock.enabled: true` and restart; then restore it.
   - *Expected*: Startup warning only; Java players can register/login normally; after restoring
     Floodgate, Bedrock auto-authentication works again after a full restart.
+
+# Stage 5: Authentication Dialog Verification (SyAuth)
+
+**Environment**: Paper 1.21.9+ (native dialogs) and Paper 1.21.4 (fallback) with a real Minecraft
+client (Java for Java flows, Bedrock via Geyser for Bedrock flows).
+
+- [ ] **22.1 Auto-open login dialog**
+  - *Steps*: Join a server with `dialog.enabled: true`, `auto-open: true` as an unregistered player.
+  - *Expected*: The native dialog appears on 1.21.7+; on 1.21.4 the chat prompt appears instead.
+    No fake dialog is ever shown on unsupported versions.
+- [ ] **22.2 Registration dialog success**
+  - *Steps*: Switch to Register, enter a password twice, submit.
+  - *Expected*: `auth.register-success`, dialog closes, no password appears in logs/console.
+- [ ] **22.3 Login dialog wrong password**
+  - *Steps*: Submit an incorrect password.
+  - *Expected*: `auth.wrong-password`, dialog reopens when `reopen-on-failure: true`; after
+    `auth.max-failed-attempts` the player is kicked exactly as with `/login`.
+- [ ] **22.4 Confirmation mismatch**
+  - *Steps*: Register with different password/confirm values.
+  - *Expected*: `command.register.passwords-dont-match`, dialog reopens, no account created.
+- [ ] **22.5 Cancellation and fallback**
+  - *Steps*: Cancel the dialog; then type `/login <password>`.
+  - *Expected*: Cancel leaves the player unauthenticated with chat prompts resuming when
+    `allow-command-fallback: true`; commands work in every configuration.
+- [ ] **22.6 Status dialog and logout**
+  - *Steps*: Authenticate, run `/syauth dialog`, press Logout.
+  - *Expected*: Status shows authenticated + session expiry; logout ends the session (revokes the
+    stored session when `invalidate-on-logout: true`) and returns to the login flow.
+- [ ] **22.7 Bedrock player behavior**
+  - *Steps*: Join with a Bedrock client on a fresh name (auto-register) and an existing one.
+  - *Expected*: No password dialog appears; auto-authentication happens first. Only Bedrock players
+    who fall back to the password flow see dialogs.
+
+# Stage 6: Multi-Server Network Verification (SyAuth)
+
+**Environment**: Velocity 4 proxy + MySQL + at least two Paper backends (`auth`, `survival`).
+Forwarding configured as documented in `NETWORK_SETUP.md` §6.
+
+- [ ] **23.1 Unauthenticated routing**
+  - *Steps*: Join the network with a fresh Java account.
+  - *Expected*: The player lands on the `auth` server; attempting `/server survival` is redirected
+    back to `auth` while unauthenticated.
+- [ ] **23.2 Password login creates a network session**
+  - *Steps*: `/register` on the auth server.
+  - *Expected*: `PlayerSessionCreatedEvent` fires; `/syauth session <player>` shows `active` with
+    an expiry; the proxy log shows a signed `SESSION_CREATED` message when a shared secret is set.
+- [ ] **23.3 Server switch without re-authentication**
+  - *Steps*: `/server survival`.
+  - *Expected*: No login prompt on the second server; `PlayerServerSwitchEvent` shows
+    `authenticated=true`; movement is not restricted.
+- [ ] **23.4 Session expiry**
+  - *Steps*: Set `session.expiration-minutes: 1`, wait, switch servers.
+  - *Expected*: Player is returned to the login flow (`PlayerSessionExpiredEvent` on revalidation).
+- [ ] **23.5 Logout/password change revocation**
+  - *Steps*: `/logout` (or change the password) on one server, then rejoin.
+  - *Expected*: Authentication is required again on every backend.
+- [ ] **23.6 Admin revocation**
+  - *Steps*: `/syauth session revoke <player>` while the player is on another server.
+  - *Expected*: The player is returned to the login flow on their current server.
+- [ ] **23.7 Bedrock player across servers**
+  - *Steps*: Bedrock client auto-registers on `auth`, then switches to `survival`.
+  - *Expected*: No password prompt on `survival`; Floodgate identity still verified.
+- [ ] **23.8 Database outage**
+  - *Steps*: Stop MySQL with `disconnect-on-proxy-auth-failure: true`.
+  - *Expected*: Players cannot reach protected servers (deny/redirect); the backend fails closed.
+    Restore MySQL and confirm normal operation returns without a restart.

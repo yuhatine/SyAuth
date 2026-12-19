@@ -11,15 +11,20 @@ with no fail-closed guard entry. The same script is wired into the `Paper Compat
 Actions workflow; the results below are from local verification runs (Java 25). CI additionally
 runs 1.21.x on Java 21.
 
-| Paper version | Build tested | Server Java | Result |
-|---|---|---|---|
-| 1.21.4 | 1 (2024-12-05) | 21 (CI) / 25 (local run) | **PASS** |
-| 1.21.9 | 37 | 21 (CI) / 25 (local run) | **PASS** |
-| 1.21.11 | 34 | 21 (CI) / 25 (local run) | **PASS** |
-| 26.1 | resolved to 26.1.2 (build 2) | 25 | **PASS** |
-| 26.2 | 10 | 25 | **PASS** |
-| 26.3 | 3 | 25 | **PASS** |
-| 26.4 | 50 | 25 | **PASS** |
+| Paper version | Build tested | Server Java | Result | Dialogs |
+|---|---|---|---|---|
+| 1.21.4 | 1 (2024-12-05) | 21 (CI) / 25 (local run) | **PASS** | chat fallback |
+| 1.21.9 | 37 | 21 (CI) / 25 (local run) | **PASS** | native |
+| 1.21.11 | 34 | 21 (CI) / 25 (local run) | **PASS** | native |
+| 26.1 | resolved to 26.1.2 (build 2) | 25 | **PASS** | native |
+| 26.2 | 10 | 25 | **PASS** | native |
+| 26.3 | 3 | 25 | **PASS** | native |
+| 26.4 | 50 | 25 | **PASS** | native |
+
+The boot check asserts the per-version dialog expectation (chat fallback on 1.21.4–1.21.6, native
+dialogs on 1.21.7+), so an unexpected API change fails the compatibility job instead of silently
+degrading. MySQL-backed startup was additionally verified on Paper 1.21.4
+(`Storage backend: MYSQL (schema initialized, pool of 4)`).
 
 Intermediate 1.21.x releases (1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.10) are not individually booted
 and are documented as **theoretically compatible, untested**.
@@ -58,6 +63,24 @@ not affect SyAuth:
 - `paperweight` is intentionally not used. The build is plain Gradle (`libs.versions.toml` with
   exact pinned versions), compiled against `io.papermc.paper:paper-api:1.18.2-R0.1-SNAPSHOT` to
   guarantee no API newer than 1.18.2 slips in.
+
+## Velocity
+
+- Velocity module artifact targets **Java 25** and compiles against Velocity API 4.4.1.
+- Verified locally: the Velocity module builds and its tests run in CI (build matrix). A live
+  multi-server proxy run is documented in `MANUAL_TESTS.md` §23 (requires a real network).
+- Velocity 3.x is not targeted.
+
+## Native dialogs
+
+| Paper version | Dialog API | SyAuth behavior |
+|---|---|---|
+| 1.21.4, 1.21.5, 1.21.6 | absent | chat prompts + commands (verified in boot matrix) |
+| 1.21.7 – 1.21.11 | present | native dialogs (verified on 1.21.9 and 1.21.11) |
+| 26.1 – 26.4 | present | native dialogs (verified on 26.4; 26.1–26.3 pass the same boot check) |
+
+The Dialog API is accessed only through runtime reflection isolated in `DialogSupport`; the Paper
+1.18.2 compile contract is unchanged and no unsupported API is called on older versions.
 
 ## Optional dependency compatibility
 

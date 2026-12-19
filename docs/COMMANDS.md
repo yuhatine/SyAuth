@@ -30,11 +30,17 @@ Permission: `syauth.admin` (default: op)
 | `/syauth unlock <player>` | Clear brute-force throttle locks for a player. |
 | `/syauth unlock-ip <ip>` | Clear brute-force throttle locks for an IP address. |
 | `/syauth audit <player> [count]` | Show recent audit log entries for an account. |
+| `/syauth session <player>` | Show session state, creation, expiry and last activity. |
+| `/syauth session revoke <player>` | Revoke the account's sessions and unauthenticate the online player. |
+| `/syauth session revokeall <player>` | Revoke all sessions of the account (explicit administration). |
+| `/syauth migrate mysql backup-confirmed` | Copy SQLite accounts/audit into the configured MySQL target (read-only source). |
 | `/syauth antibot status` | Show anti-bot status. |
 | `/syauth antibot lockdown <on\|off>` | Toggle lockdown mode. |
 | `/syauth antibot score <player>` | Show the risk assessment for a player. |
 
-Tab completion is available for subcommands, online players, and audit counts.
+| `/syauth dialog` | Open the personal authentication status dialog (permission `syauth.dialog`, default true). |
+
+Tab completion is available for subcommands, session actions, online players, and audit counts.
 
 ## Command logging protection
 

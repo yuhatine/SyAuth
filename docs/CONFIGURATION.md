@@ -10,7 +10,7 @@ The configuration is located at `plugins/SyAuth/config.yml`. It can be reloaded 
 
 | Key | Default | Allowed Range / Format | Restart Required | Description |
 |---|---|---|---|---|
-| `config-version` | `4` | Integer (`>= 1`) | No | Specification version for configuration file migration. Configs from version 3 load with a warning and safe defaults for the new `bedrock.*` section. |
+| `config-version` | `5` | Integer (`>= 1`) | No | Specification version for configuration file migration. Configs from version 3 load with a warning and safe defaults for the new `bedrock.*` section. |
 | `language` | `en` | Existing language code (`en`, `id`, etc.) | No | Active language code corresponding to `plugins/SyAuth/lang/<lang>.yml`. Falls back to `en` if missing. |
 | `auth.login-timeout-seconds` | `60` | `10` to `600` | No | Maximum time in seconds an unauthenticated player has to log in or register before being kicked. |
 | `auth.reminder-interval-seconds` | `10` | `2` to `60` (must be `< login-timeout-seconds`) | No | Frequency in seconds between repeated authentication reminder prompts sent to unauthenticated players. |
@@ -27,13 +27,34 @@ The configuration is located at `plugins/SyAuth/config.yml`. It can be reloaded 
 | `hashing.parallelism` | `1` | `1` to `16` | **Yes** | Argon2id lanes / degree of parallelism. |
 | `hashing.threads` | `0` | `0` to `16` | **Yes** | Dedicated hashing thread pool size. `0` detects available CPU cores automatically. |
 | `hashing.queue-size` | `32` | `1` to `1024` | **Yes** | Bounded queue capacity for pending hash jobs before rejecting requests with busy status. |
-| `storage.type` | `sqlite` | `sqlite` | **Yes** | Database storage backend type. Currently SQLite is supported. |
+| `storage.type` | `sqlite` | `sqlite` or `mysql` | **Yes** | Database backend. `mysql` enables the HikariCP-pooled MySQL/MariaDB backend; every account/session operation then uses it. |
 | `storage.sqlite-file` | `accounts.db` | Filename without `/`, `\`, or `..` | **Yes** | SQLite database file relative to `plugins/SyAuth/`. |
+| `storage.mysql.host` | `localhost` | Non-blank hostname | **Yes** | MySQL/MariaDB host. |
+| `storage.mysql.port` | `3306` | `1` to `65535` | **Yes** | MySQL port. |
+| `storage.mysql.database` | `syauth` | Non-blank, no `/` | **Yes** | Database/schema name. |
+| `storage.mysql.username` | `syauth` | Non-blank | **Yes** | Database user. |
+| `storage.mysql.password` | `""` | Any string (never logged) | **Yes** | Database password. Never commit a real value. |
+| `storage.mysql.parameters` | `useSSL=false&serverTimezone=UTC` | JDBC parameter list | **Yes** | Extra JDBC parameters; UTF-8 encoding is enforced automatically. |
+| `storage.mysql.pool.maximum-pool-size` | `10` | `1` to `64` | **Yes** | HikariCP maximum pool size. |
+| `storage.mysql.pool.minimum-idle` | `2` | `0` to maximum | **Yes** | Minimum idle connections. |
+| `storage.mysql.pool.connection-timeout` | `5000` | `250` to `120000` ms | **Yes** | Pool wait timeout. |
+| `storage.mysql.pool.idle-timeout` | `600000` | `10000` to `3600000` ms | **Yes** | Idle connection retirement. |
+| `storage.mysql.pool.max-lifetime` | `1800000` | `30000` to `7200000` ms | **Yes** | Maximum connection lifetime. |
 | `privacy.store-ip` | `true` | `true` or `false` | **Yes** | When disabled, IP addresses are omitted from database records (stored as `NULL`). |
 | `ip.treat-loopback-as-unusable` | `true` | `true` or `false` | No | When enabled, loopback addresses (`127.0.0.1`, `::1`) yield an unusable IP key. |
 | `ip.exempt-addresses` | `[]` | List of string IP addresses | No | IP addresses exempted from IP security rules. |
 | `session.enabled` | `false` | `true` or `false` | No | When enabled, restores authenticated state for reconnecting players from the same IP without a password. |
-| `session.timeout-minutes` | `10` | `1` to `1440` | No | Validity duration in minutes for an auto-login session counted from player disconnection. |
+| `session.timeout-minutes` | `10` | `1` to `1440` | No | Validity duration in minutes for the legacy in-memory IP auto-login session counted from player disconnection. |
+| `session.share-across-servers` | `false` | `true` or `false` | No | Store sessions in the shared database so they survive server switches and reconnects. Requires `session.enabled`. Use MySQL for multi-server networks. |
+| `session.expiration-minutes` | `30` | `1` to `43200` | No | Lifetime of a persistent session from creation. |
+| `session.refresh-on-activity` | `false` | `true` or `false` | No | Slide the expiration of a still-valid session while the player is active (expired sessions are never revived). |
+| `session.invalidate-on-logout` | `true` | `true` or `false` | No | Revoke the stored session on `/logout`. |
+| `session.invalidate-on-password-change` | `true` | `true` or `false` | No | Revoke all sessions of the account when the password changes. |
+| `session.invalidate-on-ip-change` | `false` | `true` or `false` | No | Reject a session when the client IP differs. Requires `privacy.store-ip: true`. |
+| `session.security.bind-to-uuid` | `true` | must be `true` when sharing sessions | No | Bind sessions to the player UUID. |
+| `session.security.use-secure-session-tokens` | `true` | must be `true` when sharing sessions | No | Use cryptographically secure session tokens. |
+| `session.security.never-store-plaintext-tokens` | `true` | must be `true` when sharing sessions | No | Only SHA-256 token hashes are persisted. |
+| `session.security.prevent-session-replay` | `true` | must be `true` when sharing sessions | No | Timestamp + nonce replay protection for proxy messages. |
 | `brute-force.enabled` | `true` | `true` or `false` | No | Enables or disables the multi-scope login failure throttle. |
 | `brute-force.window-seconds` | `600` | `10` to `86400` | No | Sliding failure counting window in seconds. |
 | `brute-force.backoff-multiplier` | `2.0` | `1.0` to `10.0` | No | Exponential backoff multiplier per escalation. |
@@ -86,6 +107,21 @@ Invariants are validated: while `bedrock.enabled: true`, setting `bedrock.requir
 `false` (or `generate-random-password` to `false` with auto-registration on) is a configuration
 error and the plugin fails closed instead of running a weaker identity model.
 
+| `network.shared-secret` | `""` | Empty or at least 16 characters | No | HMAC secret shared with the Velocity proxy for signed `syauth:v1` messages. Empty disables messaging (database polling remains authoritative). Must match on proxy and backends; never commit it. |
+| `dialog.enabled` | `true` | `true` or `false` | No | Master switch for native authentication dialogs (Paper 1.21.7+; older versions fall back to chat/commands). |
+| `dialog.auto-open` | `true` | `true` or `false` | No | Open the login/registration dialog automatically for unauthenticated players on join. |
+| `dialog.reopen-on-failure` | `true` | `true` or `false` | No | Reopen the dialog after a failed authentication attempt. |
+| `dialog.show-session-information` | `true` | `true` or `false` | No | Show session expiry in the status dialog. |
+| `dialog.login.enabled` | `true` | `true` or `false` | No | Enable the login dialog. |
+| `dialog.login.title` | `SyAuth Login` | Non-blank string (`&` colors) | No | Login dialog title. |
+| `dialog.login.description` | `Enter your password to access the server.` | Non-blank string | No | Login dialog description. |
+| `dialog.register.enabled` | `true` | `true` or `false` | No | Enable the registration dialog. |
+| `dialog.register.title` | `SyAuth Registration` | Non-blank string | No | Registration dialog title. |
+| `dialog.register.description` | `Create your account to continue.` | Non-blank string | No | Registration dialog description. |
+| `dialog.behavior.allow-command-fallback` | `true` | `true` or `false` | No | Keep chat prompts and command authentication available alongside dialogs. |
+| `dialog.behavior.close-after-success` | `true` | `true` or `false` | No | Close the dialog after successful authentication. |
+| `dialog.behavior.prevent-unauthenticated-interaction` | `true` | `true` or `false` | No | Keep the full interaction restriction while the dialog is shown; `false` allows chat reminders alongside dialogs. Gameplay restrictions are never lifted. |
+
 ---
 
 ## Reload Behavior
@@ -98,8 +134,9 @@ When `/syauth reload` (or `/slogin reload`) is executed by an admin with `syauth
    - All validation errors are displayed to the sender in console/chat.
 3. If validation succeeds:
    - Language files are refreshed and the new `MessageCatalog` takes effect immediately.
-   - Dynamic settings under `auth.*`, `ip.*`, `session.*`, `brute-force.*`, `registration.*`, `anti-bot.*`, and `bedrock.*` take effect immediately.
+   - Dynamic settings under `auth.*`, `ip.*`, `session.*`, `brute-force.*`, `registration.*`, `anti-bot.*`, `bedrock.*`, `network.*`, and `dialog.*` take effect immediately.
    - The Bedrock status line is re-logged (`Bedrock authentication enabled` / `Floodgate is not installed` / `disabled`).
    - Anti-bot IP list files (`allowlist.txt`, `greylist.txt`, `blocklist.txt`) are atomically re-read from disk.
+   - The Bedrock status line is re-logged.
    - If settings under `hashing`, `storage`, `privacy`, or `audit` were changed, a message lists those sections and informs the sender that a server restart is required to apply them.
 

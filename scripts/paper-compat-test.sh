@@ -126,8 +126,26 @@ fail() {
 grep -q "Runtime requirements OK" "$LOG_FILE" || fail "runtime requirements check did not pass"
 grep -q "SyAuth .* enabled on .*${RESOLVED_VERSION}" "$LOG_FILE" || fail "SyAuth enable line missing"
 grep -q "Floodgate is not installed" "$LOG_FILE" || fail "missing Floodgate absence warning"
+
+DIALOG_MODE="unknown"
+if grep -q "Native authentication dialogs enabled" "$LOG_FILE"; then
+  DIALOG_MODE="native"
+elif grep -q "Native Dialog API unavailable" "$LOG_FILE"; then
+  DIALOG_MODE="chat-fallback"
+else
+  fail "dialog availability line missing"
+fi
+
+case "${RESOLVED_VERSION}" in
+  1.21.4|1.21.5|1.21.6) EXPECTED_DIALOGS="chat-fallback" ;;
+  *) EXPECTED_DIALOGS="native" ;;
+esac
+if [ "$DIALOG_MODE" != "$EXPECTED_DIALOGS" ]; then
+  fail "expected dialogs=${EXPECTED_DIALOGS} on ${RESOLVED_VERSION} but detected ${DIALOG_MODE}"
+fi
+
 if grep -q "FAIL-CLOSED" "$LOG_FILE"; then
   fail "plugin entered fail-closed guard"
 fi
 
-echo "PASS: SyAuth enabled on Paper ${RESOLVED_VERSION} (build ${BUILD_ID}, Java $(java -version 2>&1 | head -n1 | sed 's/.*"\(.*\)".*/\1/'))"
+echo "PASS: SyAuth enabled on Paper ${RESOLVED_VERSION} (build ${BUILD_ID}, Java $(java -version 2>&1 | head -n1 | sed 's/.*"\(.*\)".*/\1/'), dialogs=${DIALOG_MODE})"

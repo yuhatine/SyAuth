@@ -41,8 +41,11 @@ tasks.shadowJar {
     destinationDirectory.set(layout.buildDirectory.dir("libs"))
 
     relocate("org.bouncycastle", "com.syauth.libs.bouncycastle")
+    relocate("com.zaxxer.hikari", "com.syauth.libs.hikari")
+    relocate("com.mysql", "com.syauth.libs.mysql")
     exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
-    minimize()
+    // minimize() is intentionally not used: the JDBC driver is loaded reflectively through
+    // java.sql.DriverManager/Class.forName, which static reachability analysis would strip.
 }
 
 tasks.named("build") {

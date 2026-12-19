@@ -13,6 +13,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **MySQL/MariaDB storage** (`storage.type: mysql`): HikariCP pool, `MySQLAccountRepository` with
+  idempotent DDL, `syauth_meta` schema versioning, utf8mb4 tables, INSERT IGNORE conflict handling;
+  SQLite unchanged. `/syauth migrate mysql backup-confirmed` copies accounts and audit history
+  additively (read-only source, conflicts skipped, never overwritten).
+- **Persistent cross-server sessions**: `syauth_sessions` table with SecureRandom tokens stored as
+  SHA-256 only, server-side expiry, revocation (logout, password change, admin), sliding refresh
+  when enabled, `/syauth session [revoke|revokeall]`, and `PlayerSession*`/`PlayerUnauthenticated`/
+  `PlayerServerSwitch` public events. Online players are revalidated from the database so expired
+  or revoked sessions can never linger in memory.
+- **Velocity proxy module** (`SyAuth-velocity-*.jar`, Velocity 4 API): authentication gate,
+  initial-server routing, server-switch enforcement, HMAC-signed `syauth:v1` plugin messages
+  (versioned, timestamped, nonced, replay-guarded, never client-originated), and background
+  session revalidation. Database polling remains authoritative when no shared secret is set.
+- **Authentication dialogs** (native Paper Dialog API via runtime reflection, Paper 1.21.7+):
+  login, registration, and status dialogs with command/chat fallback on older versions; same
+  `AccountService` pipeline as the commands, duplicate-submission guards, reopen on failure,
+  `/syauth dialog` status dialog (`syauth.dialog` permission).
+- Configuration v5: `storage.mysql.*`, `session.share-across-servers` and related settings with
+  security invariants, `network.shared-secret`, `dialog.*`.
+- Tests: MySQL/MariaDB integration suites (real MariaDB locally, CI database matrix), session
+  suites, network codec/replay-guard, Velocity gate/config, dialog orchestration; Paper boot
+  matrix now verifies per-version dialog availability.
+
 - Fork of `omnifyproject/SwiftLogin` rebranded to **SyAuth**: `com.syauth.*` packages, `SyAuth`
   plugin name, `/syauth` command with aliases `/sya` and `/slogin`, `syauth.*` permission nodes,
   `SyAuth-<version>.jar` artifact, rebranded messages and documentation.

@@ -4,6 +4,7 @@
 |---|---|---|
 | `syauth.admin` | `op` | Grants access to all `/syauth` (aliases `/sya`, `/slogin`) administrative subcommands. |
 | `syauth.bypass.ip-limit` | `false` | Exempts the player from `registration.max-accounts-per-ip`. Applies to both `/register` and automatic Bedrock registration. |
+| `syauth.dialog` | `true` | Allows any player to open the personal authentication status dialog with `/syauth dialog`. |
 
 Player authentication commands (`/register`, `/login`, `/logout`, `/changepassword`,
 `/unregister`, `/captcha`) require no permission.

@@ -128,9 +128,40 @@ Existing accounts are not re-checked against updated password policies or the bl
 - **Auditability**: `BEDROCK_AUTO_LOGIN`, `BEDROCK_AUTO_REGISTER`, and `BEDROCK_NAME_COLLISION`
   audit events record the name key, IP, and `bedrock-uuid=<uuid>` detail.
 
+## Sessions, proxy trust and dialogs (SyAuth Stage 3)
+
+- **Session tokens**: 32 bytes of `SecureRandom` output, stored only as SHA-256 hashes. Plaintext
+  never reaches the database, logs, chat, or exception messages. Sessions bind to `player_uuid`;
+  names are never used as session identity. Expiry is enforced server-side; an expired session is
+  never silently extended (`refresh-on-activity` only slides a still-valid session).
+- **Revocation**: logout, password change (self or admin), and `/syauth session revoke*` revoke
+  sessions. Online players are revalidated from the database every 60 s, so a revocation on another
+  server takes effect without trusting local memory.
+- **Proxy trust**: Velocity is the gatekeeper for routing but never the sole authority for
+  authentication — backends re-verify sessions through the shared database. Proxy messages on
+  `syauth:v1` are HMAC-SHA256-signed with a shared secret, timestamped (±60 s), nonced with
+  single-use replay protection, and versioned; the proxy accepts them only from backend
+  connections and drops client-originated messages unconditionally. A player cannot forge a
+  session notification.
+- **Network secret hygiene**: `network.shared-secret` (≥16 chars, identical everywhere) and the
+  Velocity forwarding secret are treated like database passwords; they are never logged, echoed in
+  errors, or committed.
+- **Dialogs**: submissions use the same `AccountService` pipeline as commands (policy, throttle,
+  Argon2id, audit). Password strings become `char[]`, are zeroed, and are never logged. Dialog
+  actions are one-shot (`ClickCallback` uses=1) with a server-side in-flight guard, so duplicate
+  submissions cannot bypass rate limits. Unauthenticated gameplay restrictions are never lifted by
+  dialog configuration.
+- **MySQL**: least-privilege dedicated database user, PreparedStatement-only SQL, connection pool
+  bounded by `connection-timeout`, startup connectivity check with fail-closed guard on failure.
+  Database failures can only result in refused logins, never in an unauthenticated grant.
+
 ## Known limitations (SyAuth Bedrock)
 
 - Bedrock manual verification: live Bedrock-client compatibility requires Geyser + Floodgate + a
   real Bedrock device and is not covered by automated tests (see `MANUAL_TESTS.md` §21).
 - Java/Bedrock name sharing with an empty Floodgate prefix: collision protection routes such joins
   into the disconnect/prompt path; it cannot make the two players share one account by design.
+- Offline-mode proxies: UUIDs are name-derived, so a name-squatter could inherit another player's
+  session. Use online-mode + modern forwarding (see `NETWORK_SETUP.md` §6).
+- Live Bedrock-client and native-dialog verification require real clients/devices and are covered
+  by `MANUAL_TESTS.md`, not by automated tests.

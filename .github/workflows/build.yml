@@ -14,16 +14,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 21
+      - name: Set up JDK 25 (also builds Java 17/21 bytecode via Gradle toolchains)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build, format check and unit tests
+      - name: Build, format check and unit tests (SQLite-backed)
         run: ./gradlew build --no-daemon
 
       - name: Upload test results
@@ -34,9 +34,69 @@ jobs:
           path: "**/build/test-results/test/*.xml"
           if-no-files-found: ignore
 
-      - name: Upload SyAuth JAR
+      - name: Upload SyAuth Paper JAR
         uses: actions/upload-artifact@v4
         with:
           name: SyAuth
           path: platform-paper/build/libs/SyAuth-*.jar
           if-no-files-found: error
+
+      - name: Upload SyAuth Velocity JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: SyAuth-velocity
+          path: velocity/build/libs/SyAuth-velocity-*.jar
+          if-no-files-found: error
+
+  mysql-integration:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: mariadb:10.11
+            health: >-
+              --health-cmd="healthcheck.sh --connect --innodb_initialized"
+              --health-interval=10s --health-timeout=5s --health-retries=10
+          - image: mysql:8.0
+            health: >-
+              --health-cmd="mysqladmin ping -h localhost -proot-test-pw"
+              --health-interval=10s --health-timeout=5s --health-retries=10
+    services:
+      database:
+        image: ${{ matrix.image }}
+        env:
+          MYSQL_ROOT_PASSWORD: root-test-pw
+        ports:
+          - 3306:3306
+        options: ${{ matrix.health }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run core tests against ${{ matrix.image }}
+        env:
+          SYAUTH_TEST_MYSQL_HOST: 127.0.0.1
+          SYAUTH_TEST_MYSQL_PORT: '3306'
+          SYAUTH_TEST_MYSQL_DATABASE: syauth_test
+          SYAUTH_TEST_MYSQL_USER: root
+          SYAUTH_TEST_MYSQL_PASSWORD: root-test-pw
+          SYAUTH_TEST_MYSQL_PARAMETERS: useSSL=false&serverTimezone=UTC&createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true
+        run: ./gradlew :core:test --rerun-tasks --no-daemon
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mysql-test-results-${{ strategy.job-index }}
+          path: "core/build/test-results/test/*.xml"
+          if-no-files-found: ignore

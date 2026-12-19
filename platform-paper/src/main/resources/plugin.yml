@@ -42,3 +42,6 @@ permissions:
   syauth.bypass.ip-limit:
     description: Allows bypassing the per-IP account registration limit.
     default: false
+  syauth.dialog:
+    description: Allows opening the personal authentication status dialog.
+    default: true

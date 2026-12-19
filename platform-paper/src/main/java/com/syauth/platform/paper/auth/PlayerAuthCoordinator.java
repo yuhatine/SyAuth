@@ -53,8 +53,22 @@ public final class PlayerAuthCoordinator {
 
   private final Task auditTask;
   private volatile Consumer<AuthSuccessContext> onAuthenticatedHook;
+  private volatile SessionStartHook sessionStartHook;
+  private volatile PromptSuppressor promptSuppressor;
 
   public record AuthSuccessContext(Player player, String method) {}
+
+  /**
+   * Hook invoked when an unauthenticated session starts. Returning true suppresses the chat prompt.
+   */
+  public interface SessionStartHook {
+    boolean onSessionStarted(Player player, AuthState initialState);
+  }
+
+  /** Predicate consulted before periodic chat reminder prompts. */
+  public interface PromptSuppressor {
+    boolean shouldSuppress(UUID uuid);
+  }
 
   public record PendingAuthSession(
       UUID uuid, String name, Instant joinedAt, Instant lastPromptAt, boolean timeoutPaused) {
@@ -272,6 +286,16 @@ public final class PlayerAuthCoordinator {
     this.onAuthenticatedHook = hook;
   }
 
+  /** Sets the unauthenticated-session-start hook (used by the dialog layer). */
+  public void setSessionStartHook(SessionStartHook hook) {
+    this.sessionStartHook = hook;
+  }
+
+  /** Sets the prompt suppressor (used by the dialog layer). */
+  public void setPromptSuppressor(PromptSuppressor suppressor) {
+    this.promptSuppressor = suppressor;
+  }
+
   /**
    * Starts an unauthenticated session for a newly joined player and sends initial prompt.
    *
@@ -302,11 +326,15 @@ public final class PlayerAuthCoordinator {
         new PendingAuthSession(player.getUniqueId(), player.getName(), now, now, pauseTimeout));
 
     if (!pauseTimeout) {
-      String promptKey =
-          (initialState == AuthState.UNAUTHENTICATED_REGISTERED)
-              ? "prompt.login"
-              : "prompt.register";
-      messageService.send(player, promptKey);
+      SessionStartHook hook = sessionStartHook;
+      boolean handled = hook != null && hook.onSessionStarted(player, initialState);
+      if (!handled) {
+        String promptKey =
+            (initialState == AuthState.UNAUTHENTICATED_REGISTERED)
+                ? "prompt.login"
+                : "prompt.register";
+        messageService.send(player, promptKey);
+      }
     }
   }
 
@@ -382,7 +410,12 @@ public final class PlayerAuthCoordinator {
     pendingSessions.put(
         player.getUniqueId(),
         new PendingAuthSession(player.getUniqueId(), player.getName(), now, now));
-    messageService.send(player, "prompt.login");
+    SessionStartHook hook = sessionStartHook;
+    boolean handled =
+        hook != null && hook.onSessionStarted(player, AuthState.UNAUTHENTICATED_REGISTERED);
+    if (!handled) {
+      messageService.send(player, "prompt.login");
+    }
   }
 
   /**
@@ -584,6 +617,11 @@ public final class PlayerAuthCoordinator {
 
       long elapsedSincePrompt = Duration.between(session.lastPromptAt(), now).toSeconds();
       if (elapsedSincePrompt >= reminderSeconds) {
+        PromptSuppressor suppressor = promptSuppressor;
+        if (suppressor != null && suppressor.shouldSuppress(session.uuid())) {
+          pendingSessions.put(session.uuid(), session.withLastPromptAt(now));
+          continue;
+        }
         Optional<AuthState> state = authStateRegistry.get(key);
         String promptKey =
             (state.isPresent() && state.get() == AuthState.UNAUTHENTICATED_REGISTERED)

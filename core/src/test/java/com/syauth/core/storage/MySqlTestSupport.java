@@ -30,6 +30,7 @@ public final class MySqlTestSupport {
     String database = resolve("SYAUTH_TEST_MYSQL_DATABASE", "syauth.test.mysql.database");
     String user = resolve("SYAUTH_TEST_MYSQL_USER", "syauth.test.mysql.user");
     String password = resolve("SYAUTH_TEST_MYSQL_PASSWORD", "syauth.test.mysql.password");
+    String parameters = resolve("SYAUTH_TEST_MYSQL_PARAMETERS", "syauth.test.mysql.parameters");
     return Optional.of(
         new MysqlSettings(
             host.trim(),
@@ -37,7 +38,9 @@ public final class MySqlTestSupport {
             database == null || database.isBlank() ? "syauth_test" : database.trim(),
             user == null || user.isBlank() ? "syauth" : user.trim(),
             password == null ? "" : password,
-            "useSSL=false&serverTimezone=UTC",
+            parameters == null || parameters.isBlank()
+                ? "useSSL=false&serverTimezone=UTC"
+                : parameters.trim(),
             new PoolSettings(4, 1, 5_000L, 600_000L, 1_800_000L)));
   }
 

@@ -81,8 +81,43 @@ public final class JdbcSessionRepository implements SessionRepository {
       for (String index : indexes) {
         stmt.execute(index);
       }
+      ensureColumn(conn, type);
     } catch (SQLException e) {
       throw new StorageException("Failed to initialize session schema", e);
+    }
+  }
+
+  /**
+   * Adds the {@code bound_ip} column to session tables created by earlier SyAuth builds. {@code
+   * CREATE TABLE IF NOT EXISTS} cannot add columns to an existing table, so the ALTER is applied
+   * conditionally and tolerated when the column already exists.
+   */
+  private void ensureColumn(Connection conn, DatabaseType type) throws SQLException {
+    boolean exists = false;
+    try (Statement stmt = conn.createStatement()) {
+      if (type == DatabaseType.MYSQL) {
+        try (ResultSet rs =
+            stmt.executeQuery(
+                "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()"
+                    + " AND table_name = 'syauth_sessions' AND column_name = 'bound_ip'")) {
+          exists = rs.next() && rs.getLong(1) > 0;
+        }
+      } else {
+        try (ResultSet rs = stmt.executeQuery("PRAGMA table_info(syauth_sessions);")) {
+          while (rs.next()) {
+            if ("bound_ip".equalsIgnoreCase(rs.getString("name"))) {
+              exists = true;
+              break;
+            }
+          }
+        }
+      }
+      if (!exists) {
+        stmt.execute(
+            type == DatabaseType.MYSQL
+                ? "ALTER TABLE syauth_sessions ADD COLUMN bound_ip VARCHAR(64) NULL;"
+                : "ALTER TABLE syauth_sessions ADD COLUMN bound_ip TEXT;");
+      }
     }
   }
 
