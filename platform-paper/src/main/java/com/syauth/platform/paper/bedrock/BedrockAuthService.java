@@ -7,6 +7,7 @@ import com.syauth.core.audit.AuditType;
 import com.syauth.core.auth.AuthState;
 import com.syauth.core.bedrock.BedrockAuthOutcome;
 import com.syauth.core.net.IpPolicy;
+import com.syauth.platform.paper.auth.NetworkSessionManager;
 import com.syauth.platform.paper.auth.PlayerAuthCoordinator;
 import com.syauth.platform.paper.config.SyAuthConfig;
 import com.syauth.platform.paper.message.MessageService;
@@ -39,6 +40,12 @@ public final class BedrockAuthService {
   private final SchedulerAdapter schedulerAdapter;
   private final com.syauth.core.audit.AuditService auditService;
   private final Logger logger;
+  private NetworkSessionManager sessionManager;
+
+  /** Attaches the session manager for server-switch diagnostics (may be null). */
+  public void setNetworkSessionManager(NetworkSessionManager sessionManager) {
+    this.sessionManager = sessionManager;
+  }
 
   public BedrockAuthService(
       FloodgateBridge bridge,
@@ -203,6 +210,7 @@ public final class BedrockAuthService {
       coordinator.setAuthenticated(player, AuthMethod.BEDROCK_AUTO_LOGIN);
       recordAudit(AuditType.BEDROCK_AUTO_LOGIN, nameKey, ip, identity.playerId());
       messageService.send(player, "bedrock.auto-login");
+      notifySwitch(player, true);
       return;
     }
 
@@ -210,6 +218,7 @@ public final class BedrockAuthService {
       coordinator.setAuthenticated(player, AuthMethod.BEDROCK_AUTO_REGISTER);
       recordAudit(AuditType.BEDROCK_AUTO_REGISTER, nameKey, ip, identity.playerId());
       messageService.send(player, "bedrock.auto-register");
+      notifySwitch(player, true);
       return;
     }
 
@@ -264,6 +273,13 @@ public final class BedrockAuthService {
               + "): "
               + failure.reason());
       player.kick(messageService.render("error.unavailable"));
+    }
+  }
+
+  private void notifySwitch(Player player, boolean authenticated) {
+    NetworkSessionManager manager = sessionManager;
+    if (manager != null) {
+      manager.onServerArrival(player, authenticated);
     }
   }
 

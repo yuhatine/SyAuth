@@ -76,14 +76,17 @@ public final class HashService implements AutoCloseable {
     try {
       executor.execute(
           () -> {
+            Outcome<String> outcome;
             try {
-              String phc = hasher.hash(password);
-              future.complete(new Outcome.Ok<>(phc));
+              outcome = new Outcome.Ok<>(hasher.hash(password));
             } catch (Throwable t) {
-              future.complete(new Outcome.Error<>(t));
+              outcome = new Outcome.Error<>(t);
             } finally {
+              // Zero the password before the future can be completed so no caller ever observes
+              // a non-zeroed array after the outcome is visible.
               Arrays.fill(password, '\0');
             }
+            future.complete(outcome);
           });
     } catch (RejectedExecutionException e) {
       Arrays.fill(password, '\0');
@@ -107,14 +110,15 @@ public final class HashService implements AutoCloseable {
     try {
       executor.execute(
           () -> {
+            Outcome<Boolean> outcome;
             try {
-              boolean matches = hasher.verify(password, phc);
-              future.complete(new Outcome.Ok<>(matches));
+              outcome = new Outcome.Ok<>(hasher.verify(password, phc));
             } catch (Throwable t) {
-              future.complete(new Outcome.Error<>(t));
+              outcome = new Outcome.Error<>(t);
             } finally {
               Arrays.fill(password, '\0');
             }
+            future.complete(outcome);
           });
     } catch (RejectedExecutionException e) {
       Arrays.fill(password, '\0');

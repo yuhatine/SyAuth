@@ -1,5 +1,5 @@
 # Configuration file specification version.
-config-version: 4
+config-version: 5
 
 # Active language for plugin messages and logs.
 language: en
@@ -44,10 +44,31 @@ hashing:
 
 # Database storage parameters.
 storage:
-  # Storage backend type.
+  # Storage backend type: sqlite or mysql (MariaDB is compatible).
   type: sqlite
   # SQLite database filename placed inside plugin data folder.
   sqlite-file: accounts.db
+  # MySQL/MariaDB settings, used when type is mysql.
+  mysql:
+    host: localhost
+    port: 3306
+    database: syauth
+    username: syauth
+    # Database password. Never commit a real password to version control.
+    password: ""
+    # Extra JDBC parameters appended to the connection URL (UTF-8 is always enforced).
+    parameters: "useSSL=false&serverTimezone=UTC"
+    pool:
+      # Maximum pooled connections.
+      maximum-pool-size: 10
+      # Minimum idle connections kept ready.
+      minimum-idle: 2
+      # Maximum time in milliseconds to wait for a pooled connection.
+      connection-timeout: 5000
+      # Maximum idle time in milliseconds before a connection is retired.
+      idle-timeout: 600000
+      # Maximum lifetime in milliseconds of a pooled connection.
+      max-lifetime: 1800000
 
 # Privacy and player data tracking.
 privacy:
@@ -63,10 +84,32 @@ ip:
 
 # Auto-login session management for reconnecting players.
 session:
-  # Whether auto-login sessions bound to the player IP are enabled.
+  # Whether auto-login sessions are enabled (IP-based, or cross-server when share-across-servers).
   enabled: false
-  # Session validity timeout in minutes counted from player disconnection.
+  # IP-session validity timeout in minutes counted from player disconnection.
   timeout-minutes: 10
+  # Persistent cross-server sessions stored in the shared database (requires session.enabled).
+  # Authentication on one server is valid on every server until the session expires.
+  share-across-servers: false
+  # Cross-server session lifetime in minutes from creation.
+  expiration-minutes: 30
+  # Slide the session expiration forward while the player stays active.
+  refresh-on-activity: false
+  # Revoke the stored session when the player logs out.
+  invalidate-on-logout: true
+  # Revoke stored sessions when the account password changes.
+  invalidate-on-password-change: true
+  # Invalidate a session when the player connects from a different IP (requires privacy.store-ip).
+  invalidate-on-ip-change: false
+  security:
+    # Bind sessions to the player UUID. Must remain true for cross-server sessions.
+    bind-to-uuid: true
+    # Use cryptographically secure session tokens. Must remain true for cross-server sessions.
+    use-secure-session-tokens: true
+    # Store only hashed session tokens. Must remain true for cross-server sessions.
+    never-store-plaintext-tokens: true
+    # Timestamped and nonced proxy messages with replay protection. Must remain true.
+    prevent-session-replay: true
 
 # Multi-scope brute force throttling and lockout protection.
 brute-force:
@@ -197,6 +240,37 @@ bedrock:
     # run the captcha flow and are not auto-authenticated.
     bypass-login-dialog: true
 
+# Interactive authentication dialogs (native Minecraft Dialog API, Paper 1.21.7+).
+# When unavailable (older Paper) or disabled, authentication uses the existing chat prompts
+# and commands.
+dialog:
+  # Master switch for native dialogs.
+  enabled: true
+  # Automatically open the login dialog for unauthenticated players on join.
+  auto-open: true
+  # Reopen the dialog after a failed authentication attempt.
+  reopen-on-failure: true
+  # Show session expiry information in the authentication status dialog.
+  show-session-information: true
+  login:
+    enabled: true
+    title: "SyAuth Login"
+    description: "Enter your password to access the server."
+  register:
+    enabled: true
+    title: "SyAuth Registration"
+    description: "Create your account to continue."
+  behavior:
+    # Keep chat prompts and command authentication available alongside dialogs.
+    allow-command-fallback: true
+    # Close the dialog after successful authentication.
+    close-after-success: true
+    # Restrict unauthenticated players to the authentication dialog.
+    prevent-unauthenticated-interaction: true
 
-
-
+# Proxy/network integration settings (Velocity backend support).
+network:
+  # Shared secret with the Velocity proxy for authenticated plugin messages.
+  # Leave empty to disable proxy messages (session state then relies on the shared database).
+  # Keep this value identical on the proxy and every backend, and never commit it.
+  shared-secret: ""

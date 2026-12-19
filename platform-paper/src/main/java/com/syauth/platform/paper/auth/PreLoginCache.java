@@ -1,5 +1,6 @@
 package com.syauth.platform.paper.auth;
 
+import com.syauth.core.auth.SessionRecord;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Objects;
@@ -24,17 +25,24 @@ public final class PreLoginCache {
       boolean registered,
       Optional<String> lastIp,
       boolean challengeRequired,
-      Instant expiresAt) {
+      Instant expiresAt,
+      Optional<SessionRecord> networkSession) {
 
     public PreLoginSession {
       Objects.requireNonNull(uuid, "uuid cannot be null");
       Objects.requireNonNull(name, "name cannot be null");
       Objects.requireNonNull(lastIp, "lastIp cannot be null");
       Objects.requireNonNull(expiresAt, "expiresAt cannot be null");
+      Objects.requireNonNull(networkSession, "networkSession cannot be null");
     }
 
     public PreLoginSession(UUID uuid, String name, boolean registered, Instant expiresAt) {
-      this(uuid, name, registered, Optional.empty(), false, expiresAt);
+      this(uuid, name, registered, Optional.empty(), false, expiresAt, Optional.empty());
+    }
+
+    /** Returns whether the pre-login check found a valid centralized session. */
+    public boolean networkSessionValid() {
+      return networkSession.isPresent();
     }
   }
 
@@ -68,13 +76,41 @@ public final class PreLoginCache {
       boolean registered,
       Optional<String> lastIp,
       boolean challengeRequired) {
+    put(uuid, name, registered, lastIp, challengeRequired, Optional.empty());
+  }
+
+  /**
+   * Stores an account registration check result, challenge requirement and centralized session.
+   *
+   * @param uuid connection UUID
+   * @param name player username
+   * @param registered whether an account exists in the repository
+   * @param lastIp stored last IP if registered
+   * @param challengeRequired whether a captcha challenge must be presented
+   * @param networkSession valid centralized session found for the player identity, or empty
+   */
+  public void put(
+      UUID uuid,
+      String name,
+      boolean registered,
+      Optional<String> lastIp,
+      boolean challengeRequired,
+      Optional<SessionRecord> networkSession) {
     Objects.requireNonNull(uuid, "uuid cannot be null");
     Objects.requireNonNull(name, "name cannot be null");
     Objects.requireNonNull(lastIp, "lastIp cannot be null");
     cleanUp();
     Instant expiresAt = clock.instant().plusSeconds(TTL_SECONDS);
     cache.put(
-        uuid, new PreLoginSession(uuid, name, registered, lastIp, challengeRequired, expiresAt));
+        uuid,
+        new PreLoginSession(
+            uuid,
+            name,
+            registered,
+            lastIp,
+            challengeRequired,
+            expiresAt,
+            networkSession == null ? Optional.empty() : networkSession));
   }
 
   /**

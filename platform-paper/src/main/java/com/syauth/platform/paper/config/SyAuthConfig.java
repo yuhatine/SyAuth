@@ -18,7 +18,9 @@ public record SyAuthConfig(
     RegistrationConfig registration,
     AuditConfig audit,
     AntiBotConfig antiBot,
-    BedrockConfig bedrock) {
+    BedrockConfig bedrock,
+    DialogConfig dialog,
+    NetworkConfig network) {
 
   public SyAuthConfig {
     Objects.requireNonNull(language, "language cannot be null");
@@ -33,6 +35,8 @@ public record SyAuthConfig(
     Objects.requireNonNull(audit, "audit cannot be null");
     Objects.requireNonNull(antiBot, "antiBot cannot be null");
     Objects.requireNonNull(bedrock, "bedrock cannot be null");
+    Objects.requireNonNull(dialog, "dialog cannot be null");
+    Objects.requireNonNull(network, "network cannot be null");
   }
 
   public SyAuthConfig(
@@ -61,7 +65,9 @@ public record SyAuthConfig(
         registration,
         audit,
         antiBot,
-        defaultBedrock());
+        defaultBedrock(),
+        defaultDialog(),
+        defaultNetwork());
   }
 
   public SyAuthConfig(
@@ -197,12 +203,111 @@ public record SyAuthConfig(
   public record HashingConfig(
       int memoryKib, int iterations, int parallelism, int threads, int queueSize) {}
 
-  public record StorageConfig(String type, String sqliteFile) {
+  public record StorageConfig(String type, String sqliteFile, MysqlConfig mysql) {
     public StorageConfig {
       Objects.requireNonNull(type, "type cannot be null");
       Objects.requireNonNull(sqliteFile, "sqliteFile cannot be null");
     }
+
+    /** Compatibility constructor for SQLite-only configurations. */
+    public StorageConfig(String type, String sqliteFile) {
+      this(type, sqliteFile, defaultMysql());
+    }
+
+    /** Returns whether MySQL/MariaDB is the selected backend. */
+    public boolean isMysql() {
+      return "mysql".equalsIgnoreCase(type);
+    }
+
+    /** Returns whether SQLite is the selected backend. */
+    public boolean isSqlite() {
+      return !isMysql();
+    }
+
+    /**
+     * Builds the MySQL database configuration for the configured mysql section, independent of the
+     * selected backend type (used by the migration command).
+     *
+     * @return MySQL database configuration
+     */
+    public com.syauth.core.storage.DatabaseConfig toMysqlDatabaseConfig() {
+      return com.syauth.core.storage.DatabaseConfig.mysql(
+          new com.syauth.core.storage.MysqlSettings(
+              mysql.host(),
+              mysql.port(),
+              mysql.database(),
+              mysql.username(),
+              mysql.password(),
+              mysql.parameters(),
+              new com.syauth.core.storage.PoolSettings(
+                  mysql.pool().maximumPoolSize(),
+                  mysql.pool().minimumIdle(),
+                  mysql.pool().connectionTimeout(),
+                  mysql.pool().idleTimeout(),
+                  mysql.pool().maxLifetime())));
+    }
+
+    /**
+     * Resolves the platform-neutral database configuration.
+     *
+     * @param dataFolder plugin data folder
+     * @return database configuration for the storage factory
+     */
+    public com.syauth.core.storage.DatabaseConfig toDatabaseConfig(java.nio.file.Path dataFolder) {
+      if (isMysql()) {
+        return com.syauth.core.storage.DatabaseConfig.mysql(
+            new com.syauth.core.storage.MysqlSettings(
+                mysql.host(),
+                mysql.port(),
+                mysql.database(),
+                mysql.username(),
+                mysql.password(),
+                mysql.parameters(),
+                new com.syauth.core.storage.PoolSettings(
+                    mysql.pool().maximumPoolSize(),
+                    mysql.pool().minimumIdle(),
+                    mysql.pool().connectionTimeout(),
+                    mysql.pool().idleTimeout(),
+                    mysql.pool().maxLifetime())));
+      }
+      return com.syauth.core.storage.DatabaseConfig.sqlite(dataFolder.resolve(sqliteFile));
+    }
+
+    /** Default MySQL settings used when the mysql section is absent. */
+    public static MysqlConfig defaultMysql() {
+      return new MysqlConfig(
+          "localhost",
+          3306,
+          "syauth",
+          "syauth",
+          "",
+          "useSSL=false&serverTimezone=UTC",
+          new PoolConfig(10, 2, 5_000L, 600_000L, 1_800_000L));
+    }
   }
+
+  public record MysqlConfig(
+      String host,
+      int port,
+      String database,
+      String username,
+      String password,
+      String parameters,
+      PoolConfig pool) {
+    public MysqlConfig {
+      Objects.requireNonNull(host, "host cannot be null");
+      Objects.requireNonNull(database, "database cannot be null");
+      Objects.requireNonNull(username, "username cannot be null");
+      Objects.requireNonNull(pool, "pool cannot be null");
+    }
+  }
+
+  public record PoolConfig(
+      int maximumPoolSize,
+      int minimumIdle,
+      long connectionTimeout,
+      long idleTimeout,
+      long maxLifetime) {}
 
   public record PrivacyConfig(boolean storeIp) {}
 
@@ -213,7 +318,46 @@ public record SyAuthConfig(
     }
   }
 
-  public record SessionConfig(boolean enabled, int timeoutMinutes) {}
+  public record SessionConfig(
+      boolean enabled,
+      int timeoutMinutes,
+      boolean shareAcrossServers,
+      int expirationMinutes,
+      boolean refreshOnActivity,
+      boolean invalidateOnLogout,
+      boolean invalidateOnPasswordChange,
+      boolean invalidateOnIpChange,
+      SessionSecurity security) {
+
+    public SessionConfig {
+      Objects.requireNonNull(security, "security cannot be null");
+    }
+
+    /** Compatibility constructor preserving the pre-Stage-3 IP-session configuration. */
+    public SessionConfig(boolean enabled, int timeoutMinutes) {
+      this(
+          enabled,
+          timeoutMinutes,
+          false,
+          30,
+          false,
+          true,
+          true,
+          false,
+          new SessionSecurity(true, true, true, true));
+    }
+
+    /** Returns whether persistent cross-server sessions are active. */
+    public boolean networkSessions() {
+      return enabled && shareAcrossServers;
+    }
+  }
+
+  public record SessionSecurity(
+      boolean bindToUuid,
+      boolean useSecureSessionTokens,
+      boolean neverStorePlaintextTokens,
+      boolean preventSessionReplay) {}
 
   public record BruteForceConfig(
       boolean enabled,
@@ -387,6 +531,82 @@ public record SyAuthConfig(
    * @param bypassLoginDialog skip anti-bot captcha challenges for verified Bedrock players
    */
   public record BehaviorConfig(boolean bypassPasswordLogin, boolean bypassLoginDialog) {}
+
+  /**
+   * Interactive authentication dialog settings.
+   *
+   * @param enabled master switch for native dialogs where supported
+   * @param autoOpen automatically open the login dialog for unauthenticated players on join
+   * @param reopenOnFailure reopen the dialog after a failed authentication attempt
+   * @param showSessionInformation show session expiry in the status dialog
+   * @param login login dialog presentation
+   * @param register registration dialog presentation
+   * @param behavior dialog behavior flags
+   */
+  public record DialogConfig(
+      boolean enabled,
+      boolean autoOpen,
+      boolean reopenOnFailure,
+      boolean showSessionInformation,
+      LoginDialogConfig login,
+      RegisterDialogConfig register,
+      DialogBehaviorConfig behavior) {
+    public DialogConfig {
+      Objects.requireNonNull(login, "login cannot be null");
+      Objects.requireNonNull(register, "register cannot be null");
+      Objects.requireNonNull(behavior, "behavior cannot be null");
+    }
+  }
+
+  public record LoginDialogConfig(boolean enabled, String title, String description) {
+    public LoginDialogConfig {
+      Objects.requireNonNull(title, "title cannot be null");
+      Objects.requireNonNull(description, "description cannot be null");
+    }
+  }
+
+  public record RegisterDialogConfig(boolean enabled, String title, String description) {
+    public RegisterDialogConfig {
+      Objects.requireNonNull(title, "title cannot be null");
+      Objects.requireNonNull(description, "description cannot be null");
+    }
+  }
+
+  /**
+   * Dialog behavior flags.
+   *
+   * @param allowCommandFallback keep chat prompts and command auth available alongside dialogs
+   * @param closeAfterSuccess close the dialog after successful authentication
+   * @param preventUnauthenticatedInteraction restrict unauthenticated players to the auth dialog
+   */
+  public record DialogBehaviorConfig(
+      boolean allowCommandFallback,
+      boolean closeAfterSuccess,
+      boolean preventUnauthenticatedInteraction) {}
+
+  /** Proxy/network integration settings. */
+  public record NetworkConfig(String sharedSecret) {
+    public NetworkConfig {
+      Objects.requireNonNull(sharedSecret, "sharedSecret cannot be null");
+    }
+  }
+
+  /** Default dialog configuration used when the section is absent. */
+  public static DialogConfig defaultDialog() {
+    return new DialogConfig(
+        true,
+        true,
+        true,
+        true,
+        new LoginDialogConfig(true, "SyAuth Login", "Enter your password to access the server."),
+        new RegisterDialogConfig(true, "SyAuth Registration", "Create your account to continue."),
+        new DialogBehaviorConfig(true, true, true));
+  }
+
+  /** Default network configuration used when the section is absent. */
+  public static NetworkConfig defaultNetwork() {
+    return new NetworkConfig("");
+  }
 
   /** Default Bedrock configuration used when the section is absent. */
   public static BedrockConfig defaultBedrock() {

@@ -17,7 +17,7 @@ import org.bukkit.configuration.file.FileConfiguration;
 
 public final class ConfigLoader {
 
-  public static final int BUNDLED_CONFIG_VERSION = 4;
+  public static final int BUNDLED_CONFIG_VERSION = 5;
   public static final String DEFAULT_LANGUAGE = "en";
 
   public static final Set<String> KNOWN_SIGNAL_CODES =
@@ -73,6 +73,39 @@ public final class ConfigLoader {
   private static final int DEFAULT_BRUTE_FORCE_NAME_BASE_LOCK_SECONDS = 60;
 
   private static final int DEFAULT_REGISTRATION_MAX_ACCOUNTS_PER_IP = 3;
+
+  private static final String DEFAULT_STORAGE_MYSQL_HOST = "localhost";
+  private static final int DEFAULT_STORAGE_MYSQL_PORT = 3306;
+  private static final String DEFAULT_STORAGE_MYSQL_DATABASE = "syauth";
+  private static final String DEFAULT_STORAGE_MYSQL_USERNAME = "syauth";
+  private static final String DEFAULT_STORAGE_MYSQL_PASSWORD = "";
+  private static final String DEFAULT_STORAGE_MYSQL_PARAMETERS = "useSSL=false&serverTimezone=UTC";
+  private static final int DEFAULT_STORAGE_MYSQL_POOL_MAX = 10;
+  private static final int DEFAULT_STORAGE_MYSQL_POOL_MIN_IDLE = 2;
+  private static final long DEFAULT_STORAGE_MYSQL_CONN_TIMEOUT = 5_000L;
+  private static final long DEFAULT_STORAGE_MYSQL_IDLE_TIMEOUT = 600_000L;
+  private static final long DEFAULT_STORAGE_MYSQL_MAX_LIFETIME = 1_800_000L;
+
+  private static final boolean DEFAULT_SESSION_SHARE_ACROSS_SERVERS = false;
+  private static final int DEFAULT_SESSION_EXPIRATION_MINUTES = 30;
+  private static final boolean DEFAULT_SESSION_REFRESH_ON_ACTIVITY = false;
+  private static final boolean DEFAULT_SESSION_INVALIDATE_ON_LOGOUT = true;
+  private static final boolean DEFAULT_SESSION_INVALIDATE_ON_PASSWORD_CHANGE = true;
+  private static final boolean DEFAULT_SESSION_INVALIDATE_ON_IP_CHANGE = false;
+
+  private static final boolean DEFAULT_DIALOG_ENABLED = true;
+  private static final boolean DEFAULT_DIALOG_AUTO_OPEN = true;
+  private static final boolean DEFAULT_DIALOG_REOPEN_ON_FAILURE = true;
+  private static final boolean DEFAULT_DIALOG_SHOW_SESSION_INFO = true;
+  private static final String DEFAULT_DIALOG_LOGIN_TITLE = "SyAuth Login";
+  private static final String DEFAULT_DIALOG_LOGIN_DESCRIPTION =
+      "Enter your password to access the server.";
+  private static final String DEFAULT_DIALOG_REGISTER_TITLE = "SyAuth Registration";
+  private static final String DEFAULT_DIALOG_REGISTER_DESCRIPTION =
+      "Create your account to continue.";
+  private static final boolean DEFAULT_DIALOG_ALLOW_COMMAND_FALLBACK = true;
+  private static final boolean DEFAULT_DIALOG_CLOSE_AFTER_SUCCESS = true;
+  private static final boolean DEFAULT_DIALOG_PREVENT_UNAUTH_INTERACTION = true;
 
   private static final boolean DEFAULT_AUDIT_ENABLED = true;
   private static final int DEFAULT_AUDIT_RETENTION_DAYS = 90;
@@ -211,10 +244,11 @@ public final class ConfigLoader {
     }
 
     String storageType = config.getString("storage.type", DEFAULT_STORAGE_TYPE);
-    if (storageType == null || !storageType.trim().equalsIgnoreCase("sqlite")) {
-      errors.add("storage.type: storage type must be 'sqlite' in this version");
+    boolean mysqlSelected = storageType != null && storageType.trim().equalsIgnoreCase("mysql");
+    if (storageType == null || (!storageType.trim().equalsIgnoreCase("sqlite") && !mysqlSelected)) {
+      errors.add("storage.type: storage type must be 'sqlite' or 'mysql'");
     } else {
-      storageType = "sqlite";
+      storageType = mysqlSelected ? "mysql" : "sqlite";
     }
 
     String sqliteFile = config.getString("storage.sqlite-file", DEFAULT_STORAGE_SQLITE_FILE);
@@ -225,6 +259,88 @@ public final class ConfigLoader {
       if (sqliteFile.contains("/") || sqliteFile.contains("\\") || sqliteFile.contains("..")) {
         errors.add(
             "storage.sqlite-file: filename must not contain path separators or directory traversal ('..')");
+      }
+    }
+
+    String mysqlHost = DEFAULT_STORAGE_MYSQL_HOST;
+    int mysqlPort = DEFAULT_STORAGE_MYSQL_PORT;
+    String mysqlDatabase = DEFAULT_STORAGE_MYSQL_DATABASE;
+    String mysqlUsername = DEFAULT_STORAGE_MYSQL_USERNAME;
+    String mysqlPassword = DEFAULT_STORAGE_MYSQL_PASSWORD;
+    String mysqlParameters = DEFAULT_STORAGE_MYSQL_PARAMETERS;
+    int mysqlPoolMax = DEFAULT_STORAGE_MYSQL_POOL_MAX;
+    int mysqlPoolMinIdle = DEFAULT_STORAGE_MYSQL_POOL_MIN_IDLE;
+    long mysqlConnTimeout = DEFAULT_STORAGE_MYSQL_CONN_TIMEOUT;
+    long mysqlIdleTimeout = DEFAULT_STORAGE_MYSQL_IDLE_TIMEOUT;
+    long mysqlMaxLifetime = DEFAULT_STORAGE_MYSQL_MAX_LIFETIME;
+    if (mysqlSelected) {
+      mysqlHost = config.getString("storage.mysql.host", DEFAULT_STORAGE_MYSQL_HOST);
+      if (mysqlHost == null || mysqlHost.isBlank()) {
+        errors.add("storage.mysql.host: hostname must not be blank");
+        mysqlHost = DEFAULT_STORAGE_MYSQL_HOST;
+      } else {
+        mysqlHost = mysqlHost.trim();
+      }
+      mysqlPort = config.getInt("storage.mysql.port", DEFAULT_STORAGE_MYSQL_PORT);
+      if (mysqlPort < 1 || mysqlPort > 65535) {
+        errors.add("storage.mysql.port: port must be between 1 and 65535");
+      }
+      mysqlDatabase = config.getString("storage.mysql.database", DEFAULT_STORAGE_MYSQL_DATABASE);
+      if (mysqlDatabase == null || mysqlDatabase.isBlank() || mysqlDatabase.contains("/")) {
+        errors.add("storage.mysql.database: database name must be non-blank and contain no '/'");
+        mysqlDatabase = DEFAULT_STORAGE_MYSQL_DATABASE;
+      } else {
+        mysqlDatabase = mysqlDatabase.trim();
+      }
+      mysqlUsername = config.getString("storage.mysql.username", DEFAULT_STORAGE_MYSQL_USERNAME);
+      if (mysqlUsername == null || mysqlUsername.isBlank()) {
+        errors.add("storage.mysql.username: username must not be blank");
+        mysqlUsername = DEFAULT_STORAGE_MYSQL_USERNAME;
+      } else {
+        mysqlUsername = mysqlUsername.trim();
+      }
+      mysqlPassword = config.getString("storage.mysql.password", DEFAULT_STORAGE_MYSQL_PASSWORD);
+      if (mysqlPassword == null) {
+        mysqlPassword = "";
+      }
+      mysqlParameters =
+          config.getString("storage.mysql.parameters", DEFAULT_STORAGE_MYSQL_PARAMETERS);
+      if (mysqlParameters == null) {
+        mysqlParameters = "";
+      }
+      mysqlParameters = mysqlParameters.trim();
+      if (mysqlParameters.contains("jdbc:")) {
+        errors.add(
+            "storage.mysql.parameters: must be a JDBC parameter list without 'jdbc:' prefix");
+      }
+
+      mysqlPoolMax =
+          config.getInt("storage.mysql.pool.maximum-pool-size", DEFAULT_STORAGE_MYSQL_POOL_MAX);
+      if (mysqlPoolMax < 1 || mysqlPoolMax > 64) {
+        errors.add("storage.mysql.pool.maximum-pool-size: value must be between 1 and 64");
+      }
+      mysqlPoolMinIdle =
+          config.getInt("storage.mysql.pool.minimum-idle", DEFAULT_STORAGE_MYSQL_POOL_MIN_IDLE);
+      if (mysqlPoolMinIdle < 0 || mysqlPoolMinIdle > mysqlPoolMax) {
+        errors.add(
+            "storage.mysql.pool.minimum-idle: value must be between 0 and maximum-pool-size");
+      }
+      mysqlConnTimeout =
+          config.getLong(
+              "storage.mysql.pool.connection-timeout", DEFAULT_STORAGE_MYSQL_CONN_TIMEOUT);
+      if (mysqlConnTimeout < 250 || mysqlConnTimeout > 120_000L) {
+        errors.add(
+            "storage.mysql.pool.connection-timeout: value must be between 250 and 120000 ms");
+      }
+      mysqlIdleTimeout =
+          config.getLong("storage.mysql.pool.idle-timeout", DEFAULT_STORAGE_MYSQL_IDLE_TIMEOUT);
+      if (mysqlIdleTimeout < 10_000 || mysqlIdleTimeout > 3_600_000L) {
+        errors.add("storage.mysql.pool.idle-timeout: value must be between 10000 and 3600000 ms");
+      }
+      mysqlMaxLifetime =
+          config.getLong("storage.mysql.pool.max-lifetime", DEFAULT_STORAGE_MYSQL_MAX_LIFETIME);
+      if (mysqlMaxLifetime < 30_000 || mysqlMaxLifetime > 7_200_000L) {
+        errors.add("storage.mysql.pool.max-lifetime: value must be between 30000 and 7200000 ms");
       }
     }
 
@@ -247,6 +363,57 @@ public final class ConfigLoader {
         config.getInt("session.timeout-minutes", DEFAULT_SESSION_TIMEOUT_MINUTES);
     if (sessionTimeoutMinutes < 1 || sessionTimeoutMinutes > 1440) {
       errors.add("session.timeout-minutes: value must be between 1 and 1440");
+    }
+    boolean shareAcrossServers =
+        config.getBoolean("session.share-across-servers", DEFAULT_SESSION_SHARE_ACROSS_SERVERS);
+    int sessionExpirationMinutes =
+        config.getInt("session.expiration-minutes", DEFAULT_SESSION_EXPIRATION_MINUTES);
+    if (sessionExpirationMinutes < 1 || sessionExpirationMinutes > 43_200) {
+      errors.add("session.expiration-minutes: value must be between 1 and 43200 minutes");
+    }
+    boolean refreshOnActivity =
+        config.getBoolean("session.refresh-on-activity", DEFAULT_SESSION_REFRESH_ON_ACTIVITY);
+    boolean invalidateOnLogout =
+        config.getBoolean("session.invalidate-on-logout", DEFAULT_SESSION_INVALIDATE_ON_LOGOUT);
+    boolean invalidateOnPasswordChange =
+        config.getBoolean(
+            "session.invalidate-on-password-change", DEFAULT_SESSION_INVALIDATE_ON_PASSWORD_CHANGE);
+    boolean invalidateOnIpChange =
+        config.getBoolean(
+            "session.invalidate-on-ip-change", DEFAULT_SESSION_INVALIDATE_ON_IP_CHANGE);
+    boolean bindToUuid = config.getBoolean("session.security.bind-to-uuid", true);
+    boolean useSecureTokens = config.getBoolean("session.security.use-secure-session-tokens", true);
+    boolean neverStorePlaintextTokens =
+        config.getBoolean("session.security.never-store-plaintext-tokens", true);
+    boolean preventSessionReplay =
+        config.getBoolean("session.security.prevent-session-replay", true);
+    if (shareAcrossServers && !sessionEnabled) {
+      errors.add("session.share-across-servers: requires session.enabled to be true");
+    }
+    if (shareAcrossServers) {
+      if (!bindToUuid) {
+        errors.add("session.security.bind-to-uuid: must be true for cross-server sessions");
+      }
+      if (!useSecureTokens) {
+        errors.add(
+            "session.security.use-secure-session-tokens: must be true for cross-server sessions");
+      }
+      if (!neverStorePlaintextTokens) {
+        errors.add(
+            "session.security.never-store-plaintext-tokens: must be true for cross-server sessions");
+      }
+      if (!preventSessionReplay) {
+        errors.add(
+            "session.security.prevent-session-replay: must be true for cross-server sessions");
+      }
+    }
+    if (invalidateOnIpChange && !storeIp) {
+      errors.add("session.invalidate-on-ip-change: requires privacy.store-ip to be true");
+    }
+    if (shareAcrossServers && !mysqlSelected) {
+      warnings.add(
+          "session.share-across-servers is enabled with SQLite; cross-server sessions require a"
+              + " shared database, use MySQL for multi-server networks");
     }
 
     boolean bruteForceEnabled =
@@ -533,6 +700,69 @@ public final class ConfigLoader {
       }
     }
 
+    boolean dialogEnabled = config.getBoolean("dialog.enabled", DEFAULT_DIALOG_ENABLED);
+    boolean dialogAutoOpen = config.getBoolean("dialog.auto-open", DEFAULT_DIALOG_AUTO_OPEN);
+    boolean dialogReopenOnFailure =
+        config.getBoolean("dialog.reopen-on-failure", DEFAULT_DIALOG_REOPEN_ON_FAILURE);
+    boolean dialogShowSessionInfo =
+        config.getBoolean("dialog.show-session-information", DEFAULT_DIALOG_SHOW_SESSION_INFO);
+    boolean dialogLoginEnabled = config.getBoolean("dialog.login.enabled", true);
+    String dialogLoginTitle = config.getString("dialog.login.title", DEFAULT_DIALOG_LOGIN_TITLE);
+    if (dialogLoginTitle == null || dialogLoginTitle.isBlank()) {
+      errors.add("dialog.login.title: must not be blank");
+      dialogLoginTitle = DEFAULT_DIALOG_LOGIN_TITLE;
+    }
+    String dialogLoginDescription =
+        config.getString("dialog.login.description", DEFAULT_DIALOG_LOGIN_DESCRIPTION);
+    if (dialogLoginDescription == null || dialogLoginDescription.isBlank()) {
+      errors.add("dialog.login.description: must not be blank");
+      dialogLoginDescription = DEFAULT_DIALOG_LOGIN_DESCRIPTION;
+    }
+    boolean dialogRegisterEnabled = config.getBoolean("dialog.register.enabled", true);
+    String dialogRegisterTitle =
+        config.getString("dialog.register.title", DEFAULT_DIALOG_REGISTER_TITLE);
+    if (dialogRegisterTitle == null || dialogRegisterTitle.isBlank()) {
+      errors.add("dialog.register.title: must not be blank");
+      dialogRegisterTitle = DEFAULT_DIALOG_REGISTER_TITLE;
+    }
+    String dialogRegisterDescription =
+        config.getString("dialog.register.description", DEFAULT_DIALOG_REGISTER_DESCRIPTION);
+    if (dialogRegisterDescription == null || dialogRegisterDescription.isBlank()) {
+      errors.add("dialog.register.description: must not be blank");
+      dialogRegisterDescription = DEFAULT_DIALOG_REGISTER_DESCRIPTION;
+    }
+    boolean dialogAllowCommandFallback =
+        config.getBoolean(
+            "dialog.behavior.allow-command-fallback", DEFAULT_DIALOG_ALLOW_COMMAND_FALLBACK);
+    boolean dialogCloseAfterSuccess =
+        config.getBoolean(
+            "dialog.behavior.close-after-success", DEFAULT_DIALOG_CLOSE_AFTER_SUCCESS);
+    boolean dialogPreventUnauthenticatedInteraction =
+        config.getBoolean(
+            "dialog.behavior.prevent-unauthenticated-interaction",
+            DEFAULT_DIALOG_PREVENT_UNAUTH_INTERACTION);
+
+    SyAuthConfig.DialogConfig dialogConfig =
+        new SyAuthConfig.DialogConfig(
+            dialogEnabled,
+            dialogAutoOpen,
+            dialogReopenOnFailure,
+            dialogShowSessionInfo,
+            new SyAuthConfig.LoginDialogConfig(
+                dialogLoginEnabled, dialogLoginTitle, dialogLoginDescription),
+            new SyAuthConfig.RegisterDialogConfig(
+                dialogRegisterEnabled, dialogRegisterTitle, dialogRegisterDescription),
+            new SyAuthConfig.DialogBehaviorConfig(
+                dialogAllowCommandFallback,
+                dialogCloseAfterSuccess,
+                dialogPreventUnauthenticatedInteraction));
+
+    String networkSecret = config.getString("network.shared-secret", "");
+    if (networkSecret == null) {
+      networkSecret = "";
+    }
+    SyAuthConfig.NetworkConfig networkConfig = new SyAuthConfig.NetworkConfig(networkSecret);
+
     if (!errors.isEmpty()) {
       return new ConfigLoadResult.Failure(errors, warnings);
     }
@@ -557,7 +787,20 @@ public final class ConfigLoader {
     SyAuthConfig.StorageConfig storageConfig =
         new SyAuthConfig.StorageConfig(
             storageType != null ? storageType : DEFAULT_STORAGE_TYPE,
-            sqliteFile != null ? sqliteFile : DEFAULT_STORAGE_SQLITE_FILE);
+            sqliteFile != null ? sqliteFile : DEFAULT_STORAGE_SQLITE_FILE,
+            new SyAuthConfig.MysqlConfig(
+                mysqlHost,
+                mysqlPort,
+                mysqlDatabase,
+                mysqlUsername,
+                mysqlPassword,
+                mysqlParameters,
+                new SyAuthConfig.PoolConfig(
+                    mysqlPoolMax,
+                    mysqlPoolMinIdle,
+                    mysqlConnTimeout,
+                    mysqlIdleTimeout,
+                    mysqlMaxLifetime)));
 
     SyAuthConfig.PrivacyConfig privacyConfig = new SyAuthConfig.PrivacyConfig(storeIp);
 
@@ -565,7 +808,17 @@ public final class ConfigLoader {
         new SyAuthConfig.IpConfig(treatLoopbackAsUnusable, exemptAddresses);
 
     SyAuthConfig.SessionConfig sessionConfig =
-        new SyAuthConfig.SessionConfig(sessionEnabled, sessionTimeoutMinutes);
+        new SyAuthConfig.SessionConfig(
+            sessionEnabled,
+            sessionTimeoutMinutes,
+            shareAcrossServers,
+            sessionExpirationMinutes,
+            refreshOnActivity,
+            invalidateOnLogout,
+            invalidateOnPasswordChange,
+            invalidateOnIpChange,
+            new SyAuthConfig.SessionSecurity(
+                bindToUuid, useSecureTokens, neverStorePlaintextTokens, preventSessionReplay));
 
     SyAuthConfig.BruteForceConfig bruteForceConfig =
         new SyAuthConfig.BruteForceConfig(
@@ -631,7 +884,9 @@ public final class ConfigLoader {
             registrationConfig,
             auditConfig,
             antiBotConfig,
-            bedrockConfig);
+            bedrockConfig,
+            dialogConfig,
+            networkConfig);
 
     return new ConfigLoadResult.Success(resultConfig, warnings);
   }

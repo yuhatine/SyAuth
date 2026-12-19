@@ -15,6 +15,9 @@ public enum AuthMethod {
   /** Player was automatically authenticated via an active session. */
   SESSION,
 
+  /** Player's password was changed and their session was renewed. */
+  CHANGEPASSWORD,
+
   /**
    * Player was automatically authenticated because their Floodgate Bedrock identity matched a
    * stored account.

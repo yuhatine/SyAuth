@@ -20,7 +20,9 @@ public final class AdminTabCompleter {
           "changepassword",
           "forcelogin",
           "info",
+          "migrate",
           "reload",
+          "session",
           "unlock",
           "unlock-ip",
           "unregister");
@@ -80,6 +82,14 @@ public final class AdminTabCompleter {
                 .filter(s -> s.startsWith(namePrefix))
                 .sorted()
                 .toList();
+        case "session" ->
+            java.util.stream.Stream.concat(
+                    List.of("revoke", "revokeall").stream(),
+                    matchNames(onlineNames, namePrefix).stream())
+                .filter(s -> s.toLowerCase(Locale.ROOT).startsWith(namePrefix))
+                .distinct()
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .toList();
         default -> Collections.emptyList();
       };
     }
@@ -88,6 +98,9 @@ public final class AdminTabCompleter {
       String sub = (args[0] == null ? "" : args[0]).toLowerCase(Locale.ROOT);
       String second = (args[1] == null ? "" : args[1]).toLowerCase(Locale.ROOT);
       String third = (args[2] == null ? "" : args[2]).toLowerCase(Locale.ROOT);
+      if ("session".equals(sub) && ("revoke".equals(second) || "revokeall".equals(second))) {
+        return matchNames(onlineNames, third);
+      }
       if ("antibot".equals(sub)) {
         if ("score".equals(second)) {
           return matchNames(onlineNames, third);

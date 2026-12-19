@@ -11,12 +11,16 @@ import com.syauth.core.antibot.AttackMode;
 import com.syauth.core.antibot.RiskPresets;
 import com.syauth.core.audit.AuditEvent;
 import com.syauth.core.audit.AuditType;
+import com.syauth.core.auth.SessionRecord;
 import com.syauth.core.net.IpPolicy;
+import com.syauth.platform.paper.auth.NetworkSessionManager;
 import com.syauth.platform.paper.auth.PlayerAuthCoordinator;
 import com.syauth.platform.paper.config.SyAuthConfig;
 import com.syauth.platform.paper.message.MessageService;
 import com.syauth.platform.paper.scheduler.SchedulerAdapter;
+import com.syauth.platform.paper.storage.SqliteMysqlMigrator;
 import java.net.InetAddress;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -50,6 +54,8 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
   private final Consumer<CommandSender> reloadHandler;
   private final Supplier<SyAuthConfig> configSupplier;
   private final com.syauth.platform.paper.antibot.AntiBotService antiBotService;
+  private final NetworkSessionManager sessionManager;
+  private final Path dataFolder;
 
   public AdminCommand(
       AccountService accountService,
@@ -65,6 +71,8 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         messageService,
         configSupplier,
         reloadHandler,
+        null,
+        null,
         null);
   }
 
@@ -75,7 +83,9 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
       MessageService messageService,
       Supplier<SyAuthConfig> configSupplier,
       Consumer<CommandSender> reloadHandler,
-      com.syauth.platform.paper.antibot.AntiBotService antiBotService) {
+      com.syauth.platform.paper.antibot.AntiBotService antiBotService,
+      NetworkSessionManager sessionManager,
+      Path dataFolder) {
     this.accountService = Objects.requireNonNull(accountService, "accountService cannot be null");
     this.coordinator = Objects.requireNonNull(coordinator, "coordinator cannot be null");
     this.schedulerAdapter =
@@ -84,6 +94,8 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
     this.configSupplier = Objects.requireNonNull(configSupplier, "configSupplier cannot be null");
     this.reloadHandler = Objects.requireNonNull(reloadHandler, "reloadHandler cannot be null");
     this.antiBotService = antiBotService;
+    this.sessionManager = sessionManager;
+    this.dataFolder = dataFolder;
   }
 
   @Override
@@ -180,6 +192,68 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         handleUnlockIp(sender, args[1]);
         return true;
       }
+      case "migrate" -> {
+        if (args.length < 2 || !"mysql".equalsIgnoreCase(args[1])) {
+          sender.sendMessage("§cUsage: /syauth migrate mysql backup-confirmed");
+          return true;
+        }
+        if (dataFolder == null) {
+          sender.sendMessage("§cMigration is not available on this server.");
+          return true;
+        }
+        boolean confirmed = args.length >= 3 && "backup-confirmed".equalsIgnoreCase(args[2]);
+        if (!confirmed) {
+          sender.sendMessage(
+              "§cRefusing to migrate without confirmation. Back up accounts.db first, then run:"
+                  + " /syauth migrate mysql backup-confirmed");
+          return true;
+        }
+        SyAuthConfig current = configSupplier.get();
+        Path sqliteFile = dataFolder.resolve(current.storage().sqliteFile());
+        com.syauth.core.storage.DatabaseConfig target = current.storage().toMysqlDatabaseConfig();
+        sender.sendMessage("§eMigration started (source is read-only, conflicts are skipped)...");
+        coordinator.recordAudit(
+            AuditType.ADMIN_ACTION, null, null, sender.getName() + " migrate mysql");
+        schedulerAdapter.runAsync(
+            () -> {
+              SqliteMysqlMigrator.Result result =
+                  SqliteMysqlMigrator.migrate(
+                      sqliteFile, target, java.util.logging.Logger.getLogger("SyAuth"));
+              schedulerAdapter.runSync(
+                  () -> {
+                    if (result.success()) {
+                      messageService.send(
+                          sender,
+                          "admin.migrate.result",
+                          Map.of(
+                              "copied", String.valueOf(result.accountsCopied()),
+                              "skipped", String.valueOf(result.accountsSkipped()),
+                              "audit", String.valueOf(result.auditRowsCopied())));
+                    } else if (result.sourceMissing()) {
+                      messageService.send(sender, "admin.migrate.no-source");
+                    } else {
+                      messageService.send(
+                          sender, "admin.migrate.failed", Map.of("reason", result.failureReason()));
+                    }
+                  });
+            });
+        return true;
+      }
+      case "session" -> {
+        if (sessionManager == null) {
+          sender.sendMessage("§cSessions are not enabled on this server.");
+          return true;
+        }
+        if (args.length < 2) {
+          sender.sendMessage(
+              "§cUsage: /syauth session <player> | /syauth session revoke <player> | /syauth session revokeall <player>");
+          return true;
+        }
+        coordinator.recordAudit(
+            AuditType.ADMIN_ACTION, null, null, sender.getName() + " session " + args[1]);
+        handleSessionCommand(sender, args);
+        return true;
+      }
       case "audit" -> {
         if (args.length < 2) {
           sender.sendMessage("§cUsage: /syauth audit <player> [count]");
@@ -240,6 +314,112 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
                     }));
   }
 
+  private void handleSessionCommand(CommandSender sender, String[] args) {
+    String sub = args[1].toLowerCase(Locale.ROOT);
+    if ("revoke".equals(sub) || "revokeall".equals(sub)) {
+      if (args.length < 3) {
+        sender.sendMessage("§cUsage: /syauth session " + sub + " <player>");
+        return;
+      }
+      String targetName = args[2];
+      boolean all = "revokeall".equals(sub);
+      accountService
+          .lookup(targetName)
+          .thenAccept(
+              opt ->
+                  schedulerAdapter.runSync(
+                      () -> {
+                        if (opt.isEmpty()) {
+                          messageService.send(
+                              sender, "admin.player-not-found", Map.of("player", targetName));
+                          return;
+                        }
+                        long accountId = opt.get().id();
+                        var online = Bukkit.getPlayerExact(targetName);
+                        var future =
+                            all
+                                ? sessionManager.revokeByAccount(online, accountId, "admin")
+                                : sessionManager.revokeByAccount(online, accountId, "admin");
+                        future.thenAccept(
+                            count ->
+                                schedulerAdapter.runSync(
+                                    () -> {
+                                      if (online != null && online.isOnline()) {
+                                        sessionManager.dropAuthentication(
+                                            online, "session-revoked", null, false);
+                                      }
+                                      coordinator.recordAudit(
+                                          AuditType.SESSION_REVOKED,
+                                          NameNormalizer.toKey(targetName),
+                                          null,
+                                          sender.getName() + " " + sub);
+                                      messageService.send(
+                                          sender,
+                                          "admin.session-revoked",
+                                          Map.of(
+                                              "player",
+                                              targetName,
+                                              "count",
+                                              String.valueOf(count)));
+                                    }));
+                      }));
+      return;
+    }
+    // /syauth session <player> — show session status
+    String targetName = args[1];
+    accountService
+        .lookup(targetName)
+        .thenAccept(
+            opt ->
+                schedulerAdapter.runSync(
+                    () -> {
+                      if (opt.isEmpty()) {
+                        messageService.send(
+                            sender, "admin.player-not-found", Map.of("player", targetName));
+                        return;
+                      }
+                      sessionManager
+                          .findLatestByAccount(opt.get().id())
+                          .thenAccept(
+                              latest ->
+                                  schedulerAdapter.runSync(
+                                      () ->
+                                          sendSessionStatus(
+                                              sender, targetName, latest.orElse(null))));
+                    }));
+  }
+
+  private void sendSessionStatus(CommandSender sender, String targetName, SessionRecord record) {
+    messageService.send(sender, "admin.session-header", Map.of("player", targetName));
+    if (record == null) {
+      messageService.send(sender, "admin.session-none");
+      return;
+    }
+    long now = System.currentTimeMillis();
+    String state;
+    if (record.revoked()) {
+      state = "revoked";
+    } else if (record.expiresAt() <= now) {
+      state = "expired";
+    } else {
+      state = "active";
+    }
+    messageService.send(sender, "admin.session-state", Map.of("state", state));
+    messageService.send(
+        sender,
+        "admin.session-expires",
+        Map.of(
+            "expires",
+            AUDIT_DATE_FORMATTER.format(Instant.ofEpochMilli(record.expiresAt())),
+            "created",
+            AUDIT_DATE_FORMATTER.format(Instant.ofEpochMilli(record.createdAt()))));
+    messageService.send(
+        sender,
+        "admin.session-last-activity",
+        Map.of(
+            "activity", AUDIT_DATE_FORMATTER.format(Instant.ofEpochMilli(record.lastActivity()))));
+  }
+
   private void handleUnregister(CommandSender sender, String targetName) {
     accountService
         .adminDelete(targetName)
@@ -278,6 +458,9 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
                     () -> {
                       if (result instanceof AdminSetPasswordResult.Success) {
                         coordinator.invalidateSession(targetName);
+                        if (sessionManager != null) {
+                          sessionManager.onPasswordChanged(targetName, null);
+                        }
                         messageService.send(
                             sender, "admin.changepassword-success", Map.of("player", targetName));
                       } else if (result instanceof AdminSetPasswordResult.NotRegistered) {

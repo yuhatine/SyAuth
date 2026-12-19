@@ -21,6 +21,22 @@ public interface SessionRepository extends AutoCloseable {
   Optional<SessionRecord> findValid(UUID playerUuid, long nowMillis);
 
   /**
+   * Finds the newest session for a player identity regardless of revocation or expiry.
+   *
+   * @param playerUuid player identity UUID
+   * @return newest session row, or empty
+   */
+  Optional<SessionRecord> findLatest(UUID playerUuid);
+
+  /**
+   * Finds the newest session belonging to an account regardless of revocation or expiry.
+   *
+   * @param accountId internal account id
+   * @return newest session row, or empty
+   */
+  Optional<SessionRecord> findLatestByAccount(long accountId);
+
+  /**
    * Creates or replaces the session for a player identity.
    *
    * @param accountId internal account id

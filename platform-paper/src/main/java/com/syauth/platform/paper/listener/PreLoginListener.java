@@ -4,8 +4,10 @@ import com.syauth.core.account.AccountService;
 import com.syauth.core.account.NameNormalizer;
 import com.syauth.core.account.NameReservations;
 import com.syauth.core.auth.LoginThrottle;
+import com.syauth.core.auth.SessionRecord;
 import com.syauth.core.net.IpPolicy;
 import com.syauth.platform.paper.antibot.AntiBotService;
+import com.syauth.platform.paper.auth.NetworkSessionManager;
 import com.syauth.platform.paper.auth.PreLoginCache;
 import com.syauth.platform.paper.config.SyAuthConfig;
 import com.syauth.platform.paper.message.MessageService;
@@ -39,6 +41,7 @@ public final class PreLoginListener implements Listener {
   private final com.syauth.core.audit.AuditService auditService;
   private final Logger logger;
   private final Predicate<UUID> bedrockVerified;
+  private final NetworkSessionManager sessionManager;
 
   public PreLoginListener(
       AccountService accountService,
@@ -57,6 +60,7 @@ public final class PreLoginListener implements Listener {
         null,
         null,
         logger,
+        null,
         null);
   }
 
@@ -78,6 +82,7 @@ public final class PreLoginListener implements Listener {
         null,
         null,
         logger,
+        null,
         null);
   }
 
@@ -102,6 +107,7 @@ public final class PreLoginListener implements Listener {
         auditService,
         null,
         logger,
+        null,
         null);
   }
 
@@ -125,6 +131,7 @@ public final class PreLoginListener implements Listener {
         auditService,
         antiBotService,
         logger,
+        null,
         null);
   }
 
@@ -138,7 +145,8 @@ public final class PreLoginListener implements Listener {
       com.syauth.core.audit.AuditService auditService,
       AntiBotService antiBotService,
       Logger logger,
-      Predicate<UUID> bedrockVerified) {
+      Predicate<UUID> bedrockVerified,
+      NetworkSessionManager sessionManager) {
     this.accountService = Objects.requireNonNull(accountService, "accountService cannot be null");
     this.nameReservations =
         Objects.requireNonNull(nameReservations, "nameReservations cannot be null");
@@ -150,6 +158,7 @@ public final class PreLoginListener implements Listener {
     this.antiBotService = antiBotService;
     this.logger = Objects.requireNonNull(logger, "logger cannot be null");
     this.bedrockVerified = bedrockVerified;
+    this.sessionManager = sessionManager;
   }
 
   @EventHandler(priority = EventPriority.LOWEST)
@@ -238,6 +247,13 @@ public final class PreLoginListener implements Listener {
       return;
     }
 
+    Optional<SessionRecord> networkSession = Optional.empty();
+    if (sessionManager != null) {
+      SessionRecord record =
+          sessionManager.validateForPreLogin(name, event.getUniqueId(), event.getAddress());
+      networkSession = Optional.ofNullable(record);
+    }
+
     boolean challengeRequired = false;
     if (antiBotService != null && !bedrockDialogBypass) {
       com.syauth.core.antibot.RiskAssessment assessment =
@@ -271,7 +287,8 @@ public final class PreLoginListener implements Listener {
       }
     }
 
-    preLoginCache.put(event.getUniqueId(), name, registered, lastIp, challengeRequired);
+    preLoginCache.put(
+        event.getUniqueId(), name, registered, lastIp, challengeRequired, networkSession);
   }
 
   @EventHandler(priority = EventPriority.HIGHEST)

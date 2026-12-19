@@ -12,6 +12,7 @@ import java.util.UUID;
  * @param expiresAt expiration timestamp in epoch milliseconds
  * @param lastActivity last validation/activity timestamp in epoch milliseconds
  * @param revoked whether the session has been explicitly revoked
+ * @param boundIp client IP the session was created from, or null when IP storage is disabled
  */
 public record SessionRecord(
     long accountId,
@@ -19,10 +20,22 @@ public record SessionRecord(
     long createdAt,
     long expiresAt,
     long lastActivity,
-    boolean revoked) {
+    boolean revoked,
+    String boundIp) {
 
   public SessionRecord {
     Objects.requireNonNull(playerUuid, "playerUuid cannot be null");
+  }
+
+  /** Compatibility constructor for sessions without a bound IP. */
+  public SessionRecord(
+      long accountId,
+      UUID playerUuid,
+      long createdAt,
+      long expiresAt,
+      long lastActivity,
+      boolean revoked) {
+    this(accountId, playerUuid, createdAt, expiresAt, lastActivity, revoked, null);
   }
 
   /**

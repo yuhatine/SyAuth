@@ -9,6 +9,7 @@ import com.syauth.core.auth.AuthStateRegistry;
 import com.syauth.core.auth.LoginThrottle;
 import com.syauth.core.net.IpPolicy;
 import com.syauth.core.util.DurationFormat;
+import com.syauth.platform.paper.auth.NetworkSessionManager;
 import com.syauth.platform.paper.auth.PlayerAuthCoordinator;
 import com.syauth.platform.paper.config.SyAuthConfig;
 import com.syauth.platform.paper.message.MessageService;
@@ -34,6 +35,7 @@ public final class ChangePasswordCommand implements CommandExecutor, TabComplete
   private final SchedulerAdapter schedulerAdapter;
   private final MessageService messageService;
   private final Supplier<SyAuthConfig> configSupplier;
+  private final NetworkSessionManager sessionManager;
 
   public ChangePasswordCommand(
       AccountService accountService,
@@ -41,7 +43,8 @@ public final class ChangePasswordCommand implements CommandExecutor, TabComplete
       PlayerAuthCoordinator coordinator,
       SchedulerAdapter schedulerAdapter,
       MessageService messageService,
-      Supplier<SyAuthConfig> configSupplier) {
+      Supplier<SyAuthConfig> configSupplier,
+      NetworkSessionManager sessionManager) {
     this.accountService = Objects.requireNonNull(accountService, "accountService cannot be null");
     this.authStateRegistry =
         Objects.requireNonNull(authStateRegistry, "authStateRegistry cannot be null");
@@ -50,6 +53,7 @@ public final class ChangePasswordCommand implements CommandExecutor, TabComplete
         Objects.requireNonNull(schedulerAdapter, "schedulerAdapter cannot be null");
     this.messageService = Objects.requireNonNull(messageService, "messageService cannot be null");
     this.configSupplier = Objects.requireNonNull(configSupplier, "configSupplier cannot be null");
+    this.sessionManager = sessionManager;
   }
 
   @Override
@@ -95,6 +99,9 @@ public final class ChangePasswordCommand implements CommandExecutor, TabComplete
                       if (result instanceof ChangeResult.Success) {
                         coordinator.invalidateSession(player.getName());
                         coordinator.recordAudit(AuditType.PASSWORD_CHANGED, nameKey, ip, null);
+                        if (sessionManager != null) {
+                          sessionManager.onPasswordChanged(player.getName(), player);
+                        }
                         messageService.send(player, "auth.change-success");
                       } else if (result instanceof ChangeResult.WrongPassword) {
                         coordinator.recordThrottleFailure(player);

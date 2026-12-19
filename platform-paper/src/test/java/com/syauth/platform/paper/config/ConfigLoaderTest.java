@@ -224,7 +224,7 @@ class ConfigLoaderTest {
   @Test
   void validatesStorageParameters() {
     YamlConfiguration badType = parseYaml(validBaseYaml());
-    badType.set("storage.type", "mysql");
+    badType.set("storage.type", "oracle");
     assertFalse(ConfigLoader.load(badType).isValid());
 
     YamlConfiguration separator1 = parseYaml(validBaseYaml());
@@ -275,7 +275,7 @@ class ConfigLoaderTest {
     ConfigLoadResult result = ConfigLoader.load(emptyConfig);
     assertTrue(result.isValid());
     SyAuthConfig config = result.config().get();
-    assertEquals(4, config.configVersion());
+    assertEquals(5, config.configVersion());
     assertEquals("en", config.language());
     assertEquals(60, config.auth().loginTimeoutSeconds());
     assertEquals(10, config.auth().reminderIntervalSeconds());
@@ -668,14 +668,149 @@ class ConfigLoaderTest {
   }
 
   @Test
-  void bundledConfigYmlIsValidAndVersionFour() throws Exception {
+  void loadsValidMysqlConfiguration() {
+    YamlConfiguration mysql = parseYaml(validBaseYaml());
+    mysql.set("storage.type", "mysql");
+    mysql.set("storage.mysql.host", "db.internal");
+    mysql.set("storage.mysql.port", 3307);
+    mysql.set("storage.mysql.database", "syauth");
+    mysql.set("storage.mysql.username", "syauth");
+    mysql.set("storage.mysql.password", "secret");
+    mysql.set("storage.mysql.parameters", "useSSL=false&serverTimezone=UTC");
+    mysql.set("storage.mysql.pool.maximum-pool-size", 8);
+    mysql.set("storage.mysql.pool.minimum-idle", 2);
+    mysql.set("storage.mysql.pool.connection-timeout", 5000);
+    mysql.set("storage.mysql.pool.idle-timeout", 600000);
+    mysql.set("storage.mysql.pool.max-lifetime", 1800000);
+    ConfigLoadResult result = ConfigLoader.load(mysql);
+    assertTrue(result.isValid(), "errors: " + result.errors());
+    SyAuthConfig config = result.config().orElseThrow();
+    assertTrue(config.storage().isMysql());
+    com.syauth.core.storage.DatabaseConfig db =
+        config.storage().toDatabaseConfig(java.nio.file.Path.of("plugins/SyAuth"));
+    com.syauth.core.storage.MysqlSettings settings = db.requireMysql();
+    assertEquals("db.internal", settings.host());
+    assertEquals(3307, settings.port());
+    assertEquals("secret", settings.password());
+    assertEquals(8, settings.pool().maximumPoolSize());
+    assertTrue(settings.jdbcUrl().contains("characterEncoding=UTF-8"));
+    // Passwords never appear in diagnostics.
+    assertFalse(settings.toString().contains("secret"));
+  }
+
+  @Test
+  void rejectsInvalidMysqlSettings() {
+    YamlConfiguration blankHost = parseYaml(validBaseYaml());
+    blankHost.set("storage.type", "mysql");
+    blankHost.set("storage.mysql.host", "  ");
+    ConfigLoadResult r1 = ConfigLoader.load(blankHost);
+    assertFalse(r1.isValid());
+    assertTrue(r1.errors().stream().anyMatch(e -> e.contains("storage.mysql.host")));
+
+    YamlConfiguration badPort = parseYaml(validBaseYaml());
+    badPort.set("storage.type", "mysql");
+    badPort.set("storage.mysql.port", 70000);
+    ConfigLoadResult r2 = ConfigLoader.load(badPort);
+    assertFalse(r2.isValid());
+    assertTrue(r2.errors().stream().anyMatch(e -> e.contains("storage.mysql.port")));
+
+    YamlConfiguration badDatabase = parseYaml(validBaseYaml());
+    badDatabase.set("storage.type", "mysql");
+    badDatabase.set("storage.mysql.database", "bad/name");
+    ConfigLoadResult r3 = ConfigLoader.load(badDatabase);
+    assertFalse(r3.isValid());
+    assertTrue(r3.errors().stream().anyMatch(e -> e.contains("storage.mysql.database")));
+
+    YamlConfiguration badPool = parseYaml(validBaseYaml());
+    badPool.set("storage.type", "mysql");
+    badPool.set("storage.mysql.pool.maximum-pool-size", 100);
+    ConfigLoadResult r4 = ConfigLoader.load(badPool);
+    assertFalse(r4.isValid());
+    assertTrue(r4.errors().stream().anyMatch(e -> e.contains("maximum-pool-size")));
+
+    YamlConfiguration badPoolIdle = parseYaml(validBaseYaml());
+    badPoolIdle.set("storage.type", "mysql");
+    badPoolIdle.set("storage.mysql.pool.minimum-idle", 20);
+    ConfigLoadResult r5 = ConfigLoader.load(badPoolIdle);
+    assertFalse(r5.isValid());
+    assertTrue(r5.errors().stream().anyMatch(e -> e.contains("minimum-idle")));
+
+    YamlConfiguration badParams = parseYaml(validBaseYaml());
+    badParams.set("storage.type", "mysql");
+    badParams.set("storage.mysql.parameters", "jdbc:mysql://evil/x");
+    ConfigLoadResult r6 = ConfigLoader.load(badParams);
+    assertFalse(r6.isValid());
+    assertTrue(r6.errors().stream().anyMatch(e -> e.contains("storage.mysql.parameters")));
+  }
+
+  @Test
+  void validatesCrossServerSessionSettings() {
+    YamlConfiguration withoutEnabled = parseYaml(validBaseYaml());
+    withoutEnabled.set("session.share-across-servers", true);
+    withoutEnabled.set("session.enabled", false);
+    ConfigLoadResult r1 = ConfigLoader.load(withoutEnabled);
+    assertFalse(r1.isValid());
+    assertTrue(r1.errors().stream().anyMatch(e -> e.contains("share-across-servers")));
+
+    YamlConfiguration insecureTokens = parseYaml(validBaseYaml());
+    insecureTokens.set("session.enabled", true);
+    insecureTokens.set("session.share-across-servers", true);
+    insecureTokens.set("session.security.use-secure-session-tokens", false);
+    ConfigLoadResult r2 = ConfigLoader.load(insecureTokens);
+    assertFalse(r2.isValid());
+    assertTrue(r2.errors().stream().anyMatch(e -> e.contains("use-secure-session-tokens")));
+
+    YamlConfiguration ipChange = parseYaml(validBaseYaml());
+    ipChange.set("session.enabled", true);
+    ipChange.set("session.share-across-servers", true);
+    ipChange.set("privacy.store-ip", false);
+    ipChange.set("session.invalidate-on-ip-change", true);
+    ConfigLoadResult r3 = ConfigLoader.load(ipChange);
+    assertFalse(r3.isValid());
+    assertTrue(r3.errors().stream().anyMatch(e -> e.contains("invalidate-on-ip-change")));
+
+    YamlConfiguration withSqlite = parseYaml(validBaseYaml());
+    withSqlite.set("session.enabled", true);
+    withSqlite.set("session.share-across-servers", true);
+    ConfigLoadResult r4 = ConfigLoader.load(withSqlite);
+    assertTrue(r4.isValid());
+    assertTrue(r4.warnings().stream().anyMatch(w -> w.contains("shared database")));
+  }
+
+  @Test
+  void loadsDialogDefaultsAndOverrides() {
+    ConfigLoadResult defaults = ConfigLoader.load(parseYaml(validBaseYaml()));
+    assertTrue(defaults.isValid());
+    SyAuthConfig.DialogConfig dialog = defaults.config().orElseThrow().dialog();
+    assertTrue(dialog.enabled());
+    assertTrue(dialog.autoOpen());
+    assertTrue(dialog.reopenOnFailure());
+    assertTrue(dialog.behavior().allowCommandFallback());
+    assertEquals("SyAuth Login", dialog.login().title());
+    assertEquals("SyAuth Registration", dialog.register().title());
+
+    YamlConfiguration disabled = parseYaml(validBaseYaml());
+    disabled.set("dialog.enabled", false);
+    ConfigLoadResult off = ConfigLoader.load(disabled);
+    assertTrue(off.isValid());
+    assertFalse(off.config().orElseThrow().dialog().enabled());
+
+    YamlConfiguration blankTitle = parseYaml(validBaseYaml());
+    blankTitle.set("dialog.login.title", "   ");
+    ConfigLoadResult blank = ConfigLoader.load(blankTitle);
+    assertFalse(blank.isValid());
+    assertTrue(blank.errors().stream().anyMatch(e -> e.contains("dialog.login.title")));
+  }
+
+  @Test
+  void bundledConfigYmlIsValidAndVersionFive() throws Exception {
     YamlConfiguration bundled = new YamlConfiguration();
     try (var in = getClass().getResourceAsStream("/config.yml")) {
       assertTrue(in != null, "bundled config.yml must be on the classpath");
       bundled.load(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
     }
-    assertEquals(4, bundled.getInt("config-version"));
-    assertEquals(4, ConfigLoader.BUNDLED_CONFIG_VERSION);
+    assertEquals(5, bundled.getInt("config-version"));
+    assertEquals(5, ConfigLoader.BUNDLED_CONFIG_VERSION);
     ConfigLoadResult result = ConfigLoader.load(bundled);
     assertTrue(result.isValid(), "bundled config.yml errors: " + result.errors());
     assertTrue(result.warnings().isEmpty(), "bundled config.yml warnings: " + result.warnings());

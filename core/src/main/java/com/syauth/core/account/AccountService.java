@@ -797,6 +797,22 @@ public final class AccountService {
   }
 
   /**
+   * Retrieves the full account record for a username.
+   *
+   * @param name player username
+   * @return future completing with the account when it exists, empty otherwise
+   */
+  public CompletableFuture<Optional<Account>> lookup(String name) {
+    if (name == null || name.isBlank()) {
+      return CompletableFuture.completedFuture(Optional.empty());
+    }
+    String nameKey = NameNormalizer.toKey(name);
+    return storageExecutor
+        .submit(() -> repository.findByNameLower(nameKey))
+        .exceptionally(ex -> Optional.empty());
+  }
+
+  /**
    * Checks whether a username is registered.
    *
    * @param name player username

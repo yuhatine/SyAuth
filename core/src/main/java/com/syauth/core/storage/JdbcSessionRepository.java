@@ -45,6 +45,7 @@ public final class JdbcSessionRepository implements SessionRepository {
             expires_at        BIGINT       NOT NULL,
             last_activity     BIGINT       NOT NULL,
             revoked           TINYINT      NOT NULL DEFAULT 0,
+            bound_ip          VARCHAR(64)  NULL,
             UNIQUE KEY uq_sessions_player_uuid (player_uuid),
             KEY idx_sessions_account (account_id),
             KEY idx_sessions_expires (expires_at)
@@ -63,6 +64,7 @@ public final class JdbcSessionRepository implements SessionRepository {
             expires_at         INTEGER NOT NULL,
             last_activity      INTEGER NOT NULL,
             revoked            INTEGER NOT NULL DEFAULT 0,
+            bound_ip           TEXT,
             UNIQUE(player_uuid)
           );
           """;
@@ -88,7 +90,7 @@ public final class JdbcSessionRepository implements SessionRepository {
   public Optional<SessionRecord> findValid(UUID playerUuid, long nowMillis) {
     Objects.requireNonNull(playerUuid, "playerUuid cannot be null");
     String sql =
-        "SELECT account_id, player_uuid, created_at, expires_at, last_activity, revoked"
+        "SELECT account_id, player_uuid, created_at, expires_at, last_activity, revoked, bound_ip"
             + " FROM syauth_sessions WHERE player_uuid = ? AND revoked = 0 AND expires_at > ?;";
     try (Connection conn = connectionSource.getConnection();
         PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -112,7 +114,8 @@ public final class JdbcSessionRepository implements SessionRepository {
         rs.getLong("created_at"),
         rs.getLong("expires_at"),
         rs.getLong("last_activity"),
-        rs.getInt("revoked") != 0);
+        rs.getInt("revoked") != 0,
+        rs.getString("bound_ip"));
   }
 
   @Override
@@ -186,6 +189,45 @@ public final class JdbcSessionRepository implements SessionRepository {
       stmt.setLong(5, lastActivity);
       stmt.setString(6, playerUuid.toString());
       return stmt.executeUpdate();
+    }
+  }
+
+  @Override
+  public Optional<SessionRecord> findLatest(UUID playerUuid) {
+    Objects.requireNonNull(playerUuid, "playerUuid cannot be null");
+    String sql =
+        "SELECT account_id, player_uuid, created_at, expires_at, last_activity, revoked, bound_ip"
+            + " FROM syauth_sessions WHERE player_uuid = ? ORDER BY created_at DESC, id DESC";
+    try (Connection conn = connectionSource.getConnection();
+        PreparedStatement stmt = conn.prepareStatement(sql)) {
+      stmt.setString(1, playerUuid.toString());
+      try (ResultSet rs = stmt.executeQuery()) {
+        if (!rs.next()) {
+          return Optional.empty();
+        }
+        return Optional.of(readRecord(rs));
+      }
+    } catch (SQLException e) {
+      throw new StorageException("Failed to look up session history for player identity", e);
+    }
+  }
+
+  @Override
+  public Optional<SessionRecord> findLatestByAccount(long accountId) {
+    String sql =
+        "SELECT account_id, player_uuid, created_at, expires_at, last_activity, revoked, bound_ip"
+            + " FROM syauth_sessions WHERE account_id = ? ORDER BY created_at DESC, id DESC";
+    try (Connection conn = connectionSource.getConnection();
+        PreparedStatement stmt = conn.prepareStatement(sql)) {
+      stmt.setLong(1, accountId);
+      try (ResultSet rs = stmt.executeQuery()) {
+        if (!rs.next()) {
+          return Optional.empty();
+        }
+        return Optional.of(readRecord(rs));
+      }
+    } catch (SQLException e) {
+      throw new StorageException("Failed to look up session history for account", e);
     }
   }
 

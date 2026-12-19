@@ -4,6 +4,7 @@ import com.syauth.core.account.NameNormalizer;
 import com.syauth.core.audit.AuditType;
 import com.syauth.core.auth.AuthStateRegistry;
 import com.syauth.core.net.IpPolicy;
+import com.syauth.platform.paper.auth.NetworkSessionManager;
 import com.syauth.platform.paper.auth.PlayerAuthCoordinator;
 import com.syauth.platform.paper.message.MessageService;
 import java.net.InetSocketAddress;
@@ -22,15 +23,18 @@ public final class LogoutCommand implements CommandExecutor, TabCompleter {
   private final AuthStateRegistry authStateRegistry;
   private final PlayerAuthCoordinator coordinator;
   private final MessageService messageService;
+  private final NetworkSessionManager sessionManager;
 
   public LogoutCommand(
       AuthStateRegistry authStateRegistry,
       PlayerAuthCoordinator coordinator,
-      MessageService messageService) {
+      MessageService messageService,
+      NetworkSessionManager sessionManager) {
     this.authStateRegistry =
         Objects.requireNonNull(authStateRegistry, "authStateRegistry cannot be null");
     this.coordinator = Objects.requireNonNull(coordinator, "coordinator cannot be null");
     this.messageService = Objects.requireNonNull(messageService, "messageService cannot be null");
+    this.sessionManager = sessionManager;
   }
 
   @Override
@@ -49,6 +53,9 @@ public final class LogoutCommand implements CommandExecutor, TabCompleter {
     coordinator.recordAudit(
         AuditType.LOGOUT, NameNormalizer.toKey(player.getName()), getPlayerIp(player), null);
     coordinator.setUnauthenticatedRegistered(player);
+    if (sessionManager != null) {
+      sessionManager.onLogout(player);
+    }
     messageService.send(player, "auth.logout-success");
     return true;
   }

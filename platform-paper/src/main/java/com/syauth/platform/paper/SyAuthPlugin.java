@@ -2,6 +2,7 @@ package com.syauth.platform.paper;
 
 import com.syauth.api.SyAuthApi;
 import com.syauth.api.SyAuthProvider;
+import com.syauth.api.event.PlayerAuthenticatedEvent;
 import com.syauth.core.account.AccountService;
 import com.syauth.core.account.NameReservations;
 import com.syauth.core.account.NameValidator;
@@ -13,16 +14,20 @@ import com.syauth.core.antibot.JoinRateTracker;
 import com.syauth.core.antibot.NameSeriesTracker;
 import com.syauth.core.audit.AuditService;
 import com.syauth.core.auth.AuthStateRegistry;
+import com.syauth.core.auth.SessionService;
 import com.syauth.core.auth.SessionStore;
 import com.syauth.core.crypto.Argon2idHasher;
 import com.syauth.core.crypto.HashParams;
 import com.syauth.core.crypto.HashService;
 import com.syauth.core.net.IpListLoader;
-import com.syauth.core.storage.SqliteAccountRepository;
+import com.syauth.core.storage.AccountRepository;
+import com.syauth.core.storage.DatabaseFactory;
 import com.syauth.core.storage.StorageExecutor;
+import com.syauth.core.storage.StorageHandle;
 import com.syauth.platform.paper.antibot.AntiBotService;
 import com.syauth.platform.paper.api.SyAuthApiImpl;
 import com.syauth.platform.paper.auth.FailedAttemptTracker;
+import com.syauth.platform.paper.auth.NetworkSessionManager;
 import com.syauth.platform.paper.auth.PlayerAuthCoordinator;
 import com.syauth.platform.paper.auth.PreLoginCache;
 import com.syauth.platform.paper.bedrock.BedrockAuthService;
@@ -65,6 +70,9 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -80,7 +88,10 @@ public final class SyAuthPlugin extends JavaPlugin {
   private AuthStateRegistry authStateRegistry;
   private CommandGate commandGate;
   private RestrictionListener restrictionListener;
-  private SqliteAccountRepository accountRepository;
+  private AccountRepository accountRepository;
+  private StorageHandle storageHandle;
+  private SessionService sessionService;
+  private NetworkSessionManager sessionManager;
   private StorageExecutor storageExecutor;
   private HashService hashService;
   private AccountService accountService;
@@ -159,9 +170,22 @@ public final class SyAuthPlugin extends JavaPlugin {
           new CommandGate(config != null ? config.auth().extraAllowedCommands() : List.of());
 
       // Storage, hashing, and core account service initialization
-      File storageFile = new File(getDataFolder(), config.storage().sqliteFile());
-      this.accountRepository = new SqliteAccountRepository(storageFile.toPath());
+      this.storageHandle =
+          DatabaseFactory.open(
+              config.storage().toDatabaseConfig(getDataFolder().toPath()), getLogger());
+      this.accountRepository = storageHandle.accountRepository();
       this.storageExecutor = new StorageExecutor(accountRepository);
+      this.sessionService =
+          new SessionService(
+              storageHandle.sessionRepository(), storageExecutor, clock, getLogger());
+      getLogger()
+          .info(
+              "Storage backend: "
+                  + storageHandle.type()
+                  + " (schema initialized"
+                  + (config.storage().isMysql()
+                      ? ", pool of " + config.storage().mysql().pool().maximumPoolSize() + ")"
+                      : ")"));
       this.auditService =
           new AuditService(
               accountRepository,
@@ -303,6 +327,23 @@ public final class SyAuthPlugin extends JavaPlugin {
               getLogger());
       logBedrockStatus();
 
+      this.sessionManager =
+          new NetworkSessionManager(
+              sessionService,
+              accountService,
+              () -> this.config,
+              coordinator,
+              schedulerAdapter,
+              this,
+              clock,
+              authStateRegistry,
+              auditService,
+              getLogger());
+      getServer().getPluginManager().registerEvents(new SessionAuthListener(), this);
+      if (bedrockAuthService != null) {
+        bedrockAuthService.setNetworkSessionManager(sessionManager);
+      }
+
       this.preLoginListener =
           new PreLoginListener(
               accountService,
@@ -314,7 +355,8 @@ public final class SyAuthPlugin extends JavaPlugin {
               auditService,
               antiBotService,
               getLogger(),
-              bedrockAuthService::isVerifiedAtPreLogin);
+              bedrockAuthService::isVerifiedAtPreLogin,
+              sessionManager);
       getServer().getPluginManager().registerEvents(preLoginListener, this);
 
       this.joinQuitListener =
@@ -325,7 +367,8 @@ public final class SyAuthPlugin extends JavaPlugin {
               antiBotService,
               () -> this.config,
               schedulerAdapter,
-              bedrockAuthService);
+              bedrockAuthService,
+              sessionManager);
       getServer().getPluginManager().registerEvents(joinQuitListener, this);
 
       // Register player and admin commands
@@ -352,7 +395,8 @@ public final class SyAuthPlugin extends JavaPlugin {
       getCommand("login").setExecutor(loginCmd);
       getCommand("login").setTabCompleter(loginCmd);
 
-      LogoutCommand logoutCmd = new LogoutCommand(authStateRegistry, coordinator, messageService);
+      LogoutCommand logoutCmd =
+          new LogoutCommand(authStateRegistry, coordinator, messageService, sessionManager);
       getCommand("logout").setExecutor(logoutCmd);
       getCommand("logout").setTabCompleter(logoutCmd);
 
@@ -363,7 +407,8 @@ public final class SyAuthPlugin extends JavaPlugin {
               coordinator,
               schedulerAdapter,
               messageService,
-              () -> this.config);
+              () -> this.config,
+              sessionManager);
       getCommand("changepassword").setExecutor(changeCmd);
       getCommand("changepassword").setTabCompleter(changeCmd);
 
@@ -387,7 +432,9 @@ public final class SyAuthPlugin extends JavaPlugin {
               messageService,
               () -> this.config,
               this::reloadConfiguration,
-              antiBotService);
+              antiBotService,
+              sessionManager,
+              getDataFolder().toPath());
       getCommand("syauth").setExecutor(adminCmd);
       getCommand("syauth").setTabCompleter(adminCmd);
 
@@ -408,6 +455,10 @@ public final class SyAuthPlugin extends JavaPlugin {
             coordinator.throttle().purgeExpired();
             if (antiBotService != null) {
               antiBotService.purgeExpired();
+            }
+            if (sessionManager != null) {
+              sessionManager.revalidateOnlinePlayers();
+              sessionManager.purgeExpiredSessions();
             }
           },
           1200L,
@@ -477,6 +528,9 @@ public final class SyAuthPlugin extends JavaPlugin {
     }
     if (storageExecutor != null) {
       storageExecutor.close();
+    }
+    if (storageHandle != null) {
+      storageHandle.close();
     }
     if (nameReservations != null) {
       nameReservations.clear();
@@ -714,8 +768,26 @@ public final class SyAuthPlugin extends JavaPlugin {
     return storageExecutor;
   }
 
-  public SqliteAccountRepository getAccountRepository() {
+  public AccountRepository getAccountRepository() {
     return accountRepository;
+  }
+
+  public SessionService getSessionService() {
+    return sessionService;
+  }
+
+  public NetworkSessionManager getSessionManager() {
+    return sessionManager;
+  }
+
+  /** Internal listener creating centralized sessions after every successful authentication. */
+  private final class SessionAuthListener implements Listener {
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onAuthenticated(PlayerAuthenticatedEvent event) {
+      if (sessionManager != null) {
+        sessionManager.onAuthenticated(event.getPlayer(), event.getMethod());
+      }
+    }
   }
 
   public NameReservations getNameReservations() {

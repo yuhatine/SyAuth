@@ -4,6 +4,7 @@ import com.syauth.core.account.NameNormalizer;
 import com.syauth.core.audit.AuditType;
 import com.syauth.core.auth.AuthState;
 import com.syauth.platform.paper.antibot.AntiBotService;
+import com.syauth.platform.paper.auth.NetworkSessionManager;
 import com.syauth.platform.paper.auth.PlayerAuthCoordinator;
 import com.syauth.platform.paper.auth.PreLoginCache;
 import com.syauth.platform.paper.bedrock.BedrockAuthService;
@@ -37,12 +38,13 @@ public final class JoinQuitListener implements Listener {
   private final Supplier<SyAuthConfig> configSupplier;
   private final SchedulerAdapter schedulerAdapter;
   private final BedrockAuthService bedrockAuth;
+  private final NetworkSessionManager sessionManager;
 
   public JoinQuitListener(
       PreLoginCache preLoginCache,
       PlayerAuthCoordinator authCoordinator,
       MessageService messageService) {
-    this(preLoginCache, authCoordinator, messageService, null, null, null, null);
+    this(preLoginCache, authCoordinator, messageService, null, null, null, null, null);
   }
 
   public JoinQuitListener(
@@ -59,6 +61,7 @@ public final class JoinQuitListener implements Listener {
         antiBotService,
         configSupplier,
         schedulerAdapter,
+        null,
         null);
   }
 
@@ -70,6 +73,26 @@ public final class JoinQuitListener implements Listener {
       Supplier<SyAuthConfig> configSupplier,
       SchedulerAdapter schedulerAdapter,
       BedrockAuthService bedrockAuth) {
+    this(
+        preLoginCache,
+        authCoordinator,
+        messageService,
+        antiBotService,
+        configSupplier,
+        schedulerAdapter,
+        bedrockAuth,
+        null);
+  }
+
+  public JoinQuitListener(
+      PreLoginCache preLoginCache,
+      PlayerAuthCoordinator authCoordinator,
+      MessageService messageService,
+      AntiBotService antiBotService,
+      Supplier<SyAuthConfig> configSupplier,
+      SchedulerAdapter schedulerAdapter,
+      BedrockAuthService bedrockAuth,
+      NetworkSessionManager sessionManager) {
     this.preLoginCache = Objects.requireNonNull(preLoginCache, "preLoginCache cannot be null");
     this.authCoordinator =
         Objects.requireNonNull(authCoordinator, "authCoordinator cannot be null");
@@ -78,6 +101,7 @@ public final class JoinQuitListener implements Listener {
     this.configSupplier = configSupplier;
     this.schedulerAdapter = schedulerAdapter;
     this.bedrockAuth = bedrockAuth;
+    this.sessionManager = sessionManager;
   }
 
   @EventHandler(priority = EventPriority.LOWEST)
@@ -94,6 +118,11 @@ public final class JoinQuitListener implements Listener {
     PreLoginCache.PreLoginSession session = sessionOpt.get();
     if (bedrockAuth != null && bedrockAuth.shouldHandleJoin(player, session.challengeRequired())) {
       bedrockAuth.handleJoin(player, session.registered());
+      return;
+    }
+    if (session.networkSessionValid() && sessionManager != null) {
+      messageService.send(player, "session.restored");
+      sessionManager.restoreAndAuthenticate(player, session.networkSession().orElseThrow());
       return;
     }
     if (session.registered() && authCoordinator.tryRestoreSession(player)) {
@@ -120,6 +149,10 @@ public final class JoinQuitListener implements Listener {
       authCoordinator.recordAudit(AuditType.CHALLENGE_STARTED, nameKey, ip, null);
     } else {
       authCoordinator.startSession(player, state, false);
+    }
+
+    if (sessionManager != null) {
+      sessionManager.onServerArrival(player, false);
     }
 
     if (antiBotService != null

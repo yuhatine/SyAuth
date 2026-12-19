@@ -60,8 +60,7 @@ public final class SessionService {
   }
 
   /**
-   * Creates (or atomically replaces) the session for a player identity. Replacing invalidates the
-   * previous token because only its hash is stored.
+   * Creates (or atomically replaces) the session for a player identity without binding an IP.
    *
    * @param accountId internal account id
    * @param playerUuid player identity UUID
@@ -69,6 +68,21 @@ public final class SessionService {
    * @return future with the issued record and the one-time plaintext token
    */
   public CompletableFuture<Issued> create(long accountId, UUID playerUuid, Duration ttl) {
+    return create(accountId, playerUuid, ttl, null);
+  }
+
+  /**
+   * Creates (or atomically replaces) the session for a player identity. Replacing invalidates the
+   * previous token because only its hash is stored.
+   *
+   * @param accountId internal account id
+   * @param playerUuid player identity UUID
+   * @param ttl session lifetime
+   * @param boundIp client IP to bind the session to, or null
+   * @return future with the issued record and the one-time plaintext token
+   */
+  public CompletableFuture<Issued> create(
+      long accountId, UUID playerUuid, Duration ttl, String boundIp) {
     Objects.requireNonNull(playerUuid, "playerUuid cannot be null");
     Objects.requireNonNull(ttl, "ttl cannot be null");
     if (ttl.isNegative() || ttl.isZero()) {
@@ -90,6 +104,33 @@ public final class SessionService {
               logger.log(Level.WARNING, "Failed to create session for player identity", ex);
               return null;
             });
+  }
+
+  /**
+   * Looks up the newest session for a player identity regardless of revocation or expiry.
+   *
+   * @param playerUuid player identity UUID
+   * @return future with the newest session, or empty
+   */
+  public CompletableFuture<Optional<SessionRecord>> findLatest(UUID playerUuid) {
+    if (playerUuid == null) {
+      return CompletableFuture.completedFuture(Optional.empty());
+    }
+    return storageExecutor
+        .submit(() -> repository.findLatest(playerUuid))
+        .exceptionally(ex -> Optional.empty());
+  }
+
+  /**
+   * Looks up the newest session belonging to an account regardless of revocation or expiry.
+   *
+   * @param accountId internal account id
+   * @return future with the newest session, or empty
+   */
+  public CompletableFuture<Optional<SessionRecord>> findLatestByAccount(long accountId) {
+    return storageExecutor
+        .submit(() -> repository.findLatestByAccount(accountId))
+        .exceptionally(ex -> Optional.empty());
   }
 
   /**
