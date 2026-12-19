@@ -761,7 +761,10 @@ public final class ConfigLoader {
     if (networkSecret == null) {
       networkSecret = "";
     }
-    SyAuthConfig.NetworkConfig networkConfig = new SyAuthConfig.NetworkConfig(networkSecret);
+    if (!networkSecret.isEmpty() && networkSecret.trim().length() < 16) {
+      errors.add("network.shared-secret: must be at least 16 characters when set");
+    }
+    SyAuthConfig.NetworkConfig networkConfig = new SyAuthConfig.NetworkConfig(networkSecret.trim());
 
     if (!errors.isEmpty()) {
       return new ConfigLoadResult.Failure(errors, warnings);

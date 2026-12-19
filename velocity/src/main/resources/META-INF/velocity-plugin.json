@@ -1,0 +1,10 @@
+{
+  "id": "syauth",
+  "name": "SyAuth",
+  "version": "0.1.0-SNAPSHOT",
+  "description": "SyAuth centralized authentication: database-backed cross-server sessions and Velocity authentication gate.",
+  "authors": ["SyAuth", "omnifyproject"],
+  "dependencies": [],
+  "main": "com.syauth.velocity.SyAuthVelocityPlugin",
+  "sources": "https://github.com/yuhatine/SwiftLogin"
+}

@@ -10,4 +10,4 @@ plugins {
 }
 
 rootProject.name = "syauth"
-include("core", "platform-paper", "api")
+include("core", "platform-paper", "api", "velocity")

@@ -30,6 +30,7 @@ import com.syauth.platform.paper.auth.FailedAttemptTracker;
 import com.syauth.platform.paper.auth.NetworkSessionManager;
 import com.syauth.platform.paper.auth.PlayerAuthCoordinator;
 import com.syauth.platform.paper.auth.PreLoginCache;
+import com.syauth.platform.paper.auth.VelocityMessageBridge;
 import com.syauth.platform.paper.bedrock.BedrockAuthService;
 import com.syauth.platform.paper.bedrock.FloodgateBridge;
 import com.syauth.platform.paper.bedrock.FloodgateBridgeFactory;
@@ -92,6 +93,7 @@ public final class SyAuthPlugin extends JavaPlugin {
   private StorageHandle storageHandle;
   private SessionService sessionService;
   private NetworkSessionManager sessionManager;
+  private VelocityMessageBridge velocityMessageBridge;
   private StorageExecutor storageExecutor;
   private HashService hashService;
   private AccountService accountService;
@@ -340,6 +342,11 @@ public final class SyAuthPlugin extends JavaPlugin {
               auditService,
               getLogger());
       getServer().getPluginManager().registerEvents(new SessionAuthListener(), this);
+      this.velocityMessageBridge =
+          new VelocityMessageBridge(
+              this, () -> this.config != null ? this.config.network().sharedSecret() : "");
+      velocityMessageBridge.registerChannel();
+      sessionManager.setNetworkMessageBridge(velocityMessageBridge);
       if (bedrockAuthService != null) {
         bedrockAuthService.setNetworkSessionManager(sessionManager);
       }
@@ -525,6 +532,9 @@ public final class SyAuthPlugin extends JavaPlugin {
     }
     if (auditService != null) {
       auditService.flushRemaining(5000);
+    }
+    if (velocityMessageBridge != null) {
+      velocityMessageBridge.unregisterChannel();
     }
     if (storageExecutor != null) {
       storageExecutor.close();
