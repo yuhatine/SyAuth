@@ -10,7 +10,7 @@ The configuration is located at `plugins/SyAuth/config.yml`. It can be reloaded 
 
 | Key | Default | Allowed Range / Format | Restart Required | Description |
 |---|---|---|---|---|
-| `config-version` | `3` | Integer (`>= 1`) | No | Specification version for configuration file migration. |
+| `config-version` | `4` | Integer (`>= 1`) | No | Specification version for configuration file migration. Configs from version 3 load with a warning and safe defaults for the new `bedrock.*` section. |
 | `language` | `en` | Existing language code (`en`, `id`, etc.) | No | Active language code corresponding to `plugins/SyAuth/lang/<lang>.yml`. Falls back to `en` if missing. |
 | `auth.login-timeout-seconds` | `60` | `10` to `600` | No | Maximum time in seconds an unauthenticated player has to log in or register before being kicked. |
 | `auth.reminder-interval-seconds` | `10` | `2` to `60` (must be `< login-timeout-seconds`) | No | Frequency in seconds between repeated authentication reminder prompts sent to unauthenticated players. |
@@ -69,6 +69,22 @@ The configuration is located at `plugins/SyAuth/config.yml`. It can be reloaded 
 | `anti-bot.attack-mode.trigger-joins-per-10s` | `0` | `>= 0` (`0` = use preset) | No | Global connections in 10s triggering attack mode. |
 | `anti-bot.attack-mode.cooldown-seconds` | `120` | `30` to `3600` | No | Cooldown period in seconds below half-threshold before turning off attack mode. |
 | `anti-bot.weights` | `{}` | Map of signal code to integer (-100 to 200) | No | Custom risk score points overrides for known signal codes. |
+| `bedrock.enabled` | `true` | `true` or `false` | No | Master switch for built-in Bedrock (Floodgate) auto-authentication. |
+| `bedrock.auto-register` | `true` | `true` or `false` | No | Automatically create accounts for verified Bedrock players with internally generated credentials. |
+| `bedrock.auto-login` | `true` | `true` or `false` | No | Automatically authenticate existing Bedrock accounts on join. |
+| `bedrock.require-floodgate` | `true` | must be `true` while Bedrock is enabled | No | Invariant: Bedrock identity is only trusted when verified by Floodgate. |
+| `bedrock.identity.use-floodgate-uuid` | `true` | must be `true` while Bedrock is enabled | No | Invariant: the Floodgate UUID is the Bedrock account identity. |
+| `bedrock.identity.prevent-name-collision` | `true` | `true` or `false` | No | Disconnect Bedrock players whose username is owned by a different identity instead of letting them into the password flow. |
+| `bedrock.security.generate-random-password` | `true` | must be `true` when auto-register is enabled | No | Invariant: auto-registration stores a random internal password hashed with Argon2id. |
+| `bedrock.security.never-log-generated-password` | `true` | must be `true` while Bedrock is enabled | No | Invariant: generated credentials are never logged or exposed. |
+| `bedrock.security.password-length` | `32` | `16` to `64` (at least `auth.password.min-length`) | No | Length of auto-generated Bedrock passwords. |
+| `bedrock.behavior.bypass-password-login` | `true` | `true` or `false` | No | Skip the password flow for verified Bedrock players and run auto-authentication instead. |
+| `bedrock.behavior.bypass-login-dialog` | `true` | `true` or `false` | No | Skip anti-bot captcha challenges for verified Bedrock players; when false, Bedrock players follow the full Java flow and are not auto-authenticated. |
+
+Invariants are validated: while `bedrock.enabled: true`, setting `bedrock.require-floodgate`,
+`bedrock.identity.use-floodgate-uuid`, or `bedrock.security.never-log-generated-password` to
+`false` (or `generate-random-password` to `false` with auto-registration on) is a configuration
+error and the plugin fails closed instead of running a weaker identity model.
 
 ---
 
@@ -82,7 +98,8 @@ When `/syauth reload` (or `/slogin reload`) is executed by an admin with `syauth
    - All validation errors are displayed to the sender in console/chat.
 3. If validation succeeds:
    - Language files are refreshed and the new `MessageCatalog` takes effect immediately.
-   - Dynamic settings under `auth.*`, `ip.*`, `session.*`, `brute-force.*`, `registration.*`, and `anti-bot.*` take effect immediately.
+   - Dynamic settings under `auth.*`, `ip.*`, `session.*`, `brute-force.*`, `registration.*`, `anti-bot.*`, and `bedrock.*` take effect immediately.
+   - The Bedrock status line is re-logged (`Bedrock authentication enabled` / `Floodgate is not installed` / `disabled`).
    - Anti-bot IP list files (`allowlist.txt`, `greylist.txt`, `blocklist.txt`) are atomically re-read from disk.
    - If settings under `hashing`, `storage`, `privacy`, or `audit` were changed, a message lists those sections and informs the sender that a server restart is required to apply them.
 

@@ -102,3 +102,35 @@ Existing accounts are not re-checked against updated password policies or the bl
 
 
 
+
+## Bedrock identity and account takeover prevention (SyAuth)
+
+- **Sole identity authority**: `FloodgateApi.isFloodgateId/isFloodgatePlayer` on the connection UUID.
+  A name prefix (default `.`) is never evidence of Bedrock identity; a Java player can never be
+  treated as Bedrock because their name looks prefixed, and a Bedrock player without a Floodgate
+  confirmation is always treated as Java.
+- **Schema 4 identity columns**: accounts carry `uuid` and `platform` (`JAVA`/`BEDROCK`). The
+  Bedrock auto-login lookup is UUID-first; the name lookup exists only to detect collisions.
+- **No takeover in either direction**: an existing name owned by a different identity produces
+  `NameCollision` — the joining player is never authenticated to that account and, with
+  `prevent-name-collision: true` (default), is disconnected with a clear message. Accounts are
+  never merged automatically because usernames match.
+- **Generated credentials**: auto-registration produces a 32-character `SecureRandom` password over
+  a 56-character unambiguous alphabet, validated by `PasswordPolicy`, hashed with the standard
+  Argon2id pipeline, zeroed immediately after use, and never logged or exposed. The
+  `never-log-generated-password` invariant is enforced as a configuration error if disabled.
+- **Fail-closed**: storage/hash failures during Bedrock auto-authentication disconnect the player
+  (`error.unavailable`); the outcome types cannot produce an "allow" fallback.
+- **Anti-bot bypass is bounded**: the username-pattern and captcha bypasses apply only while
+  Floodgate confirms the identity and `bedrock.enabled` is true; they never widen the Java path.
+  IP throttle locks, name reservations, and per-IP registration limits still apply to Bedrock
+  players.
+- **Auditability**: `BEDROCK_AUTO_LOGIN`, `BEDROCK_AUTO_REGISTER`, and `BEDROCK_NAME_COLLISION`
+  audit events record the name key, IP, and `bedrock-uuid=<uuid>` detail.
+
+## Known limitations (SyAuth Bedrock)
+
+- Bedrock manual verification: live Bedrock-client compatibility requires Geyser + Floodgate + a
+  real Bedrock device and is not covered by automated tests (see `MANUAL_TESTS.md` §21).
+- Java/Bedrock name sharing with an empty Floodgate prefix: collision protection routes such joins
+  into the disconnect/prompt path; it cannot make the two players share one account by design.

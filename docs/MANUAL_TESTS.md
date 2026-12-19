@@ -300,3 +300,53 @@ This document provides a manual test checklist for verifying SyAuth with real Mi
   - *Expected*: Valid lines are parsed and atomically swapped. Any syntax errors or file I/O warnings are displayed directly to the executing admin, and the previous valid CIDR set remains active if errors prevent loading.
 
 
+
+# Stage 4: Bedrock Authentication Verification (SyAuth)
+
+**Environment required for real verification**: a Paper 1.21.4+ server with **Geyser + Floodgate
+installed** and an actual **Xbox-authenticated Bedrock client** (Windows 10/11, mobile, or
+console). Automated tests cannot prove live Floodgate compatibility; this checklist exists for
+that purpose. Report which items were actually executed — never claim a check you did not run.
+
+- [ ] **21.1 Floodgate detection**
+  - *Steps*: Start with Floodgate installed, `bedrock.enabled: true`. Then repeat without Floodgate.
+  - *Expected*: With Floodgate: `Bedrock authentication enabled (Floodgate API detected).` Without:
+    one warning `Floodgate is not installed...`, Java authentication unaffected, no errors.
+- [ ] **21.2 Bedrock auto-registration**
+  - *Steps*: Join with a Bedrock client under a name that has no account.
+  - *Expected*: `Bedrock account created and logged in automatically.` message; player is
+    immediately able to move/chat (no password prompt); `/syauth info <player>` shows
+    `Platform: Bedrock`; `PlayerAuthenticatedEvent` fires with `BEDROCK_AUTO_REGISTER`; console shows
+    `SyAuth` audit entries `BEDROCK_AUTO_REGISTER`.
+- [ ] **21.3 Bedrock auto-login**
+  - *Steps*: Disconnect and rejoin with the same Bedrock account.
+  - *Expected*: `Bedrock account verified...` message; no registration flow; state
+    `BEDROCK_AUTO_LOGIN` in the event; `last_login` updated in `/syauth info`.
+- [ ] **21.4 Prefix names**
+  - *Steps*: Join with the default Floodgate prefix (`.Name`).
+  - *Expected*: No `error.invalid-name` kick at pre-login; no captcha challenge; account name keeps
+    the prefix exactly as displayed.
+- [ ] **21.5 Java/Bedrock collision protection (critical)**
+  - *Steps*: Register `Steve` with a Java (cracked) client. Then join with a Bedrock client named
+    `Steve` (with or without prefix).
+  - *Expected*: Bedrock client is disconnected with `bedrock.name-collision` (or follows the
+    password flow when `prevent-name-collision: false`). The Java account's password still works;
+    `/syauth info Steve` still shows `Platform: Java`.
+- [ ] **21.6 Java cannot claim a Bedrock account (critical)**
+  - *Steps*: Note the Bedrock account name (e.g. `.Steve`). Join with a Java client using that name.
+  - *Expected*: The Java client is prompted to log in or register; registration reports the name is
+    already registered; login fails (generated password is unknown); the Bedrock account is
+    unaffected when the real Bedrock player rejoins.
+- [ ] **21.7 Anti-bot bypass**
+  - *Steps*: With `anti-bot.enabled: true` and `mode: enforce`, join as Bedrock and as an unknown
+    Java account.
+  - *Expected*: Bedrock join receives no captcha; Java join follows the normal risk flow.
+- [ ] **21.8 Configuration invariants**
+  - *Steps*: Set `bedrock.require-floodgate: false` (or `never-log-generated-password: false`) and
+    run `/syauth reload`.
+  - *Expected*: Reload is refused with the validation error; the plugin keeps running with the
+    previous configuration (or fails closed at startup on a cold start with the invalid file).
+- [ ] **21.9 Floodgate absent / broken**
+  - *Steps*: Remove Floodgate with `bedrock.enabled: true` and restart; then restore it.
+  - *Expected*: Startup warning only; Java players can register/login normally; after restoring
+    Floodgate, Bedrock auto-authentication works again after a full restart.

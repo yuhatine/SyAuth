@@ -261,10 +261,10 @@ New Bedrock-specific controls:
 | Stage | Work | Acceptance criteria | Status |
 |---|---|---|---|
 | 1 | Fork, remotes, architecture/FloodPass/license inspection, this plan | Plan reviewed; `origin`/`upstream` correct; `development` branch exists | [x] |
-| 2 | Rebrand (packages, metadata, commands, permissions, messages, docs, artifacts) preserving attribution | `./gradlew build` green; jar named `SyAuth-*`; `/syauth` + `/sya` work; original history/credits intact | [ ] |
-| 3 | Floodgate bridge + verified Bedrock detection + auto-register/auto-login + collision protection + events + optional dependency handling | New unit tests green; missing-Floodgate path green; Java flow regression green | [ ] |
-| 4 | Compatibility + security review (matrix build, concurrency/session audit, regression) | CI matrix runs; regression suite green; no main-thread blocking I/O introduced | [ ] |
-| 5 | Docs (`docs/*`, README, CHANGELOG, THIRD-PARTY-NOTICES), CI finalize, commit + push to fork | All listed docs exist; commits follow suggested messages; push to `origin` only (pending license decision, see §0) | [ ] |
+| 2 | Rebrand (packages, metadata, commands, permissions, messages, docs, artifacts) preserving attribution | `./gradlew build` green; jar named `SyAuth-*`; `/syauth` + `/sya` work; original history/credits intact | [x] |
+| 3 | Floodgate bridge + verified Bedrock detection + auto-register/auto-login + collision protection + events + optional dependency handling | New unit tests green; missing-Floodgate path green; Java flow regression green | [x] |
+| 4 | Compatibility + security review (matrix build, concurrency/session audit, regression) | CI matrix runs; regression suite green; no main-thread blocking I/O introduced | [x] (local boot matrix passed; GitHub Actions run pending push) |
+| 5 | Docs (`docs/*`, README, CHANGELOG, THIRD-PARTY-NOTICES), CI finalize, commit + push to fork | All listed docs exist; commits follow suggested messages; push to `origin` only (pending license decision, see §0) | [~] (committed locally; push blocked on §0 owner decision) |
 
 ### Identified architectural problems (before implementation)
 
@@ -291,4 +291,59 @@ New Bedrock-specific controls:
 
 ## Post-implementation status (updated after Stage 5)
 
-(To be filled in at the end of implementation: completed tasks, deviations, final commit hash.)
+### Completed
+
+- [x] Repository setup: authenticated as `yuhatine`; fork `yuhatine/SwiftLogin` inspected (identical to
+      upstream `main` @ `85d0956`) and reused; `origin` = fork, `upstream` = omnifyproject; branch
+      `development`; upstream history untouched.
+- [x] Rebranded packages, classes, artifacts, plugin metadata, commands, permissions, messages, docs,
+      and CI references (commits `9aaec05`, `e8bcdab`).
+- [x] Bedrock core in `core`: schema migration 4 (`uuid`, `platform`), `AccountService.bedrockAuthenticate`,
+      `BedrockPasswordGenerator`, `BedrockAuthOutcome`, audit types, API `AuthMethod`/events additions
+      (commit `67e3640`).
+- [x] Floodgate platform integration: `FloodgateBridge` abstraction, class-isolated
+      `FloodgateApiBridge`, optional-dependency factory, `BedrockAuthService`, listener wiring,
+      `bedrock.*` configuration + validation, `softdepend: [floodgate]` (commit `a8d008d`).
+- [x] Tests: 326 total tests passing (204 core, 122 platform-paper), including all new Bedrock
+      unit/integration tests and the full SwiftLogin regression suite (commit `d8015fc` and later).
+- [x] Compatibility verification: `scripts/paper-compat-test.sh` booted real Paper servers for
+      1.21.4, 1.21.9, 1.21.11 (Java 25 local), 26.1.2, 26.2, 26.3, 26.4 (Java 25) — all PASS with
+      the single Floodgate-absence warning and no fail-closed guard.
+- [x] Security review: offline-player guard added in `completeJoin`; password arrays zeroed and
+      never logged; UUID-first identity; no main-thread DB/hash I/O; anti-bot bypass limited to
+      Floodgate-verified players.
+- [x] Documentation set (README, PLAN, CHANGELOG, THIRD-PARTY-NOTICES, all `docs/*.md` listed in the
+      task), CI workflows `build.yml` + `compatibility.yml`.
+
+### Deviations and noted limitations
+
+1. **License blocker (open)** — upstream has no license; no license was added. Commits were made
+   locally and are ready to push, but the public push/release requires the repository owner's
+   authorization (§0). This is the only incomplete Definition-of-Done item.
+2. **AGENTS.md commit rule** — upstream agent rules say "do not run git commit or git push"; the
+   task prompt explicitly required meaningful commits on the fork. The prompt was followed for
+   local commits; nothing is pushed to upstream.
+3. **Config semantics** — the proposed `bedrock:` block was adapted: `security.password-length`
+   added (16–64, default 32, must be ≥ `auth.password.min-length`); `bypass-password-login` is the
+   master switch for the Bedrock auto-auth path and `bypass-login-dialog` additionally skips the
+   anti-bot captcha — when either is `false`, verified Bedrock players use the full Java flow.
+4. **`THIRD_PARTY_NOTICES.md` → `THIRD-PARTY-NOTICES.md`** — renamed to match the required file
+   name; build script updated.
+5. **Schema/config version bumps** — database schema 3 → 4; `config-version` 3 → 4 (v3 configs load
+   with a warning and Bedrock defaults).
+6. **Floodgate version** — pinned `org.geysermc.floodgate:api:2.2.4-SNAPSHOT` (verified available on
+   `repo.opencollab.dev/main`, API methods `isFloodgatePlayer`, `isFloodgateId`, `getPlayer`,
+   `getPlayerPrefix` verified with `javap`). Compile-only; not bundled.
+7. **Folia** — not enabled (inherited limitation); FloodPass's Folia reflection was not adopted.
+8. **Live Bedrock verification not executed** — no Geyser/Floodgate/Bedrock client in this
+   environment. Automated tests use a fake `FloodgateBridge`; real-client steps are documented in
+   `docs/MANUAL_TESTS.md` §21. No live-Floodgate compatibility is claimed.
+9. **CI not executed on GitHub yet** — workflows are committed locally; local boot verification
+   used Java 25 for every Paper version. The CI matrix additionally exercises Java 21 for 1.21.x.
+   Intermediate 1.21.x versions (1.21.5–1.21.8, 1.21.10) were not booted and are documented as
+   theoretically compatible.
+10. **Legacy `bin/` directories** — stale Eclipse build outputs committed upstream (old
+    `com.swiftlogin` class files) were left untouched rather than deleted, to avoid discarding
+    upstream content. They are not part of the Gradle build.
+11. **Public push** — pending the §0 license decision; all commits exist locally on `development`.
+

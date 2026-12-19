@@ -171,3 +171,44 @@ connect
 When a task changes any of the above, the task must update this file in the same change.
 
 
+
+## Bedrock authentication subsystem (SyAuth)
+
+New modules for built-in Floodgate-verified Bedrock authentication, layered on the existing
+architecture without changing it:
+
+```
+com.syauth.core.bedrock
+  BedrockAuthOutcome        sealed result type: ExistingAuthenticated, ExistingNotAutoLoggedIn,
+                           AutoRegistered, NotRegistered, NameCollision, IpLimit, Busy, Failure
+  BedrockPasswordGenerator  SecureRandom credentials (56-char unambiguous alphabet, 16..64)
+com.syauth.core.account
+  AccountService.bedrockAuthenticate(...)  UUID-first identity resolution, auto-registration
+                           through the existing inFlightNames / storage / hash pipeline
+  AccountPlatform, Account(+uuid, platform), NewAccount(+uuid, platform)
+com.syauth.core.storage
+  AccountRepository.findByUuid, SqliteAccountRepository schema migration 4 (uuid + platform
+  columns, unique partial index on uuid)
+com.syauth.platform.paper.bedrock
+  BedrockIdentity           value object for a verified Floodgate identity
+  FloodgateBridge           interface (no Floodgate types in signatures)
+  FloodgateApiBridge        the only class importing org.geysermc.floodgate; package-private
+  UnavailableFloodgateBridge fail-closed implementation used without Floodgate
+  FloodgateBridgeFactory    Class.forName pre-check before instantiating the real bridge
+  BedrockAuthService        orchestration: pre-login identity gate, join handling, main-thread
+                           completion via SchedulerAdapter, audit, collision kicking
+```
+
+Threading: identity resolution happens on the main thread during join; account lookup, password
+generation, hashing, and persistence run on the storage/hash executors; results return to the main
+thread through `SchedulerAdapter.runSync`. No Floodgate call, database operation, or hash runs on
+the main thread, and no Bukkit object is touched from an executor thread.
+
+Join decision point: `JoinQuitListener` (LOWEST) consumes the pre-login cache entry exactly once.
+When `BedrockAuthService.shouldHandleJoin(player, challengeRequired)` returns true it hands the join
+over; otherwise the original prompt/session-restore/captcha flow runs unchanged. There is no second
+listener competing for the same pre-login entry.
+
+## Versioning of this document
+
+When a task changes any of the above, the task must update this file in the same change.

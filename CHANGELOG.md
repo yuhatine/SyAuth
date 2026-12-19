@@ -7,6 +7,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+> Entries below this line describe the **SyAuth** fork. Entries after the `SwiftLogin upstream
+> history` marker are preserved verbatim from the original upstream repository, including its
+> historical `/swiftlogin` references.
+
+### Added
+
+- Fork of `omnifyproject/SwiftLogin` rebranded to **SyAuth**: `com.syauth.*` packages, `SyAuth`
+  plugin name, `/syauth` command with aliases `/sya` and `/slogin`, `syauth.*` permission nodes,
+  `SyAuth-<version>.jar` artifact, rebranded messages and documentation.
+- Built-in Floodgate-verified Bedrock Xbox authentication: `FloodgateBridge` with class-isolated
+  `FloodgateApiBridge`, `BedrockAuthService`, and UUID-first account identity.
+- Automatic Bedrock registration with internally generated 32-character `SecureRandom` passwords
+  hashed through the existing Argon2id pipeline (`BEDROCK_AUTO_REGISTER`).
+- Automatic Bedrock login for existing accounts (`BEDROCK_AUTO_LOGIN`) with IP session-restore
+  precedence rules and last-login recording.
+- Java/Bedrock username collision protection: name lookups detect collisions, never grant access;
+  `bedrock.identity.prevent-name-collision` disconnects colliding Bedrock players; accounts are
+  never merged automatically.
+- `bedrock.*` configuration section with fail-closed validation of identity/security invariants.
+- Schema version 4 migration adding `uuid` and `platform` columns with a unique partial index.
+- Public API additions: `SyAuthApi.isBedrockAccount`, `PlayerAuthenticatedEvent.isBedrock`,
+  `AuthMethod.BEDROCK_AUTO_LOGIN`, `AuthMethod.BEDROCK_AUTO_REGISTER`; `/syauth info` shows the
+  account platform.
+- Paper compatibility boot-test script (`scripts/paper-compat-test.sh`) and a
+  `Paper Compatibility` GitHub Actions workflow covering 1.21.4, 1.21.9, 1.21.11 and 26.1–26.4.
+- Documentation set: README, `docs/INSTALLATION.md`, `docs/BEDROCK-AUTHENTICATION.md`,
+  `docs/COMMANDS.md`, `docs/PERMISSIONS.md`, `docs/API.md`, `docs/MIGRATION.md`, plus updates to
+  `docs/COMPATIBILITY.md`, `docs/CONFIGURATION.md`, `docs/ARCHITECTURE.md`, `docs/SECURITY.md`,
+  and `docs/MANUAL_TESTS.md`.
+
+### Changed
+
+- `config-version` bumped from 3 to 4 (back-compatible: older configs load with a warning).
+- Admin usage text now shows `/syauth`; the legacy `/slogin` alias still works.
+- `Third-party notices` renamed to `THIRD-PARTY-NOTICES.md` with FloodPass, Floodgate API, and
+  SwiftLogin attribution sections.
+
+### Fixed / Preserved
+
+- Original upstream history, authorship, `AGENTS.md`, `prompts/`, and third-party notices remain
+  intact. No license is added: the upstream repository ships no license, so redistribution
+  requires the original copyright holder's authorization (documented in `PLAN.md`).
+
+---
+
+## SwiftLogin upstream history (preserved verbatim)
+
+## [Unreleased]
+
 - Anti-bot foundation data structures and heuristic analysis engines (`CidrSet`, `IpListLoader`, `JoinRateTracker`, `NameHeuristics`, `NameSeriesTracker`).
 - CIDR IP address set parsing with O(log n) binary search over sorted merged intervals, IPv4-mapped IPv6 unwrapping, prefix validation (/8 for IPv4, /16 for IPv6), and line-numbered error recovery.
 - Bundled template IP list files (`anti-bot/allowlist.txt`, `greylist.txt`, `blocklist.txt`) and atomic file reloading (`IpListLoader`).
