@@ -20,7 +20,7 @@ tasks.processResources {
         "main" to "com.syauth.platform.paper.SyAuthPlugin",
         "version" to project.version.toString(),
         "apiVersion" to "1.18",
-        "authors" to "SyAuth",
+        "authors" to "SyAuth, omnifyproject",
         "description" to "SyAuth authentication and anti-bot plugin for Paper servers."
     )
     inputs.properties(props)
