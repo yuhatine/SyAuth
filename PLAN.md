@@ -264,7 +264,7 @@ New Bedrock-specific controls:
 | 2 | Rebrand (packages, metadata, commands, permissions, messages, docs, artifacts) preserving attribution | `./gradlew build` green; jar named `SyAuth-*`; `/syauth` + `/sya` work; original history/credits intact | [x] |
 | 3 | Floodgate bridge + verified Bedrock detection + auto-register/auto-login + collision protection + events + optional dependency handling | New unit tests green; missing-Floodgate path green; Java flow regression green | [x] |
 | 4 | Compatibility + security review (matrix build, concurrency/session audit, regression) | CI matrix runs; regression suite green; no main-thread blocking I/O introduced | [x] (local boot matrix passed; GitHub Actions run pending push) |
-| 5 | Docs (`docs/*`, README, CHANGELOG, THIRD-PARTY-NOTICES), CI finalize, commit + push to fork | All listed docs exist; commits follow suggested messages; push to `origin` only (pending license decision, see §0) | [~] (committed locally; push blocked on §0 owner decision) |
+| 5 | Docs (`docs/*`, README, CHANGELOG, THIRD-PARTY-NOTICES), CI finalize, commit + push to fork | All listed docs exist; commits follow suggested messages; push to `origin` only (pending license decision, see §0) | [x] (pushed after explicit owner authorization of the §0 redistribution decision) |
 
 ### Identified architectural problems (before implementation)
 
@@ -317,9 +317,10 @@ New Bedrock-specific controls:
 
 ### Deviations and noted limitations
 
-1. **License blocker (open)** — upstream has no license; no license was added. Commits were made
-   locally and are ready to push, but the public push/release requires the repository owner's
-   authorization (§0). This is the only incomplete Definition-of-Done item.
+1. **License blocker (resolved by owner decision)** — upstream has no license; no license was added.
+   The owner explicitly authorized pushing the derivative to the fork `yuhatine/SwiftLogin`; no
+   GitHub release is created. Redistribution beyond the owner's fork still requires the original
+   copyright holder's authorization (§0).
 2. **AGENTS.md commit rule** — upstream agent rules say "do not run git commit or git push"; the
    task prompt explicitly required meaningful commits on the fork. The prompt was followed for
    local commits; nothing is pushed to upstream.
@@ -345,5 +346,7 @@ New Bedrock-specific controls:
 10. **Legacy `bin/` directories** — stale Eclipse build outputs committed upstream (old
     `com.swiftlogin` class files) were left untouched rather than deleted, to avoid discarding
     upstream content. They are not part of the Gradle build.
-11. **Public push** — pending the §0 license decision; all commits exist locally on `development`.
+11. **Public push** — executed after the owner's explicit authorization of the redistribution
+    decision from §0 (the fork is under the owner's own account). `development` was pushed to
+    `origin`; `upstream` was never pushed to.
 
