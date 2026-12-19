@@ -1,4 +1,4 @@
-package com.swiftlogin.core.antibot;
+package com.syauth.core.antibot;
 
 /** Outcome decision determined by anti-bot evaluation. */
 public enum Decision {

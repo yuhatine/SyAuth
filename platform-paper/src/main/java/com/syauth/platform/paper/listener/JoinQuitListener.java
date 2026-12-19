@@ -1,14 +1,14 @@
-package com.swiftlogin.platform.paper.listener;
+package com.syauth.platform.paper.listener;
 
-import com.swiftlogin.core.account.NameNormalizer;
-import com.swiftlogin.core.audit.AuditType;
-import com.swiftlogin.core.auth.AuthState;
-import com.swiftlogin.platform.paper.antibot.AntiBotService;
-import com.swiftlogin.platform.paper.auth.PlayerAuthCoordinator;
-import com.swiftlogin.platform.paper.auth.PreLoginCache;
-import com.swiftlogin.platform.paper.config.SwiftLoginConfig;
-import com.swiftlogin.platform.paper.message.MessageService;
-import com.swiftlogin.platform.paper.scheduler.SchedulerAdapter;
+import com.syauth.core.account.NameNormalizer;
+import com.syauth.core.audit.AuditType;
+import com.syauth.core.auth.AuthState;
+import com.syauth.platform.paper.antibot.AntiBotService;
+import com.syauth.platform.paper.auth.PlayerAuthCoordinator;
+import com.syauth.platform.paper.auth.PreLoginCache;
+import com.syauth.platform.paper.config.SyAuthConfig;
+import com.syauth.platform.paper.message.MessageService;
+import com.syauth.platform.paper.scheduler.SchedulerAdapter;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -33,7 +33,7 @@ public final class JoinQuitListener implements Listener {
   private final PlayerAuthCoordinator authCoordinator;
   private final MessageService messageService;
   private final AntiBotService antiBotService;
-  private final Supplier<SwiftLoginConfig> configSupplier;
+  private final Supplier<SyAuthConfig> configSupplier;
   private final SchedulerAdapter schedulerAdapter;
 
   public JoinQuitListener(
@@ -48,7 +48,7 @@ public final class JoinQuitListener implements Listener {
       PlayerAuthCoordinator authCoordinator,
       MessageService messageService,
       AntiBotService antiBotService,
-      Supplier<SwiftLoginConfig> configSupplier,
+      Supplier<SyAuthConfig> configSupplier,
       SchedulerAdapter schedulerAdapter) {
     this.preLoginCache = Objects.requireNonNull(preLoginCache, "preLoginCache cannot be null");
     this.authCoordinator =

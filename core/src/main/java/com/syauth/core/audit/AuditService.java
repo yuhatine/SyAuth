@@ -1,7 +1,7 @@
-package com.swiftlogin.core.audit;
+package com.syauth.core.audit;
 
-import com.swiftlogin.core.storage.AccountRepository;
-import com.swiftlogin.core.storage.StorageExecutor;
+import com.syauth.core.storage.AccountRepository;
+import com.syauth.core.storage.StorageExecutor;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Collections;

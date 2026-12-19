@@ -1,4 +1,4 @@
-package com.swiftlogin.platform.paper.listener;
+package com.syauth.platform.paper.listener;
 
 import java.util.Collection;
 import java.util.HashSet;
@@ -14,14 +14,14 @@ public final class CommandGate {
           "l",
           "register",
           "reg",
-          "swiftlogin:login",
-          "swiftlogin:l",
-          "swiftlogin:register",
-          "swiftlogin:reg",
+          "syauth:login",
+          "syauth:l",
+          "syauth:register",
+          "syauth:reg",
           "captcha",
           "verify",
-          "swiftlogin:captcha",
-          "swiftlogin:verify");
+          "syauth:captcha",
+          "syauth:verify");
 
   private final Set<String> allowedCommands;
 

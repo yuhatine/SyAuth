@@ -1,6 +1,6 @@
-package com.swiftlogin.core.auth;
+package com.syauth.core.auth;
 
-import com.swiftlogin.core.account.NameNormalizer;
+import com.syauth.core.account.NameNormalizer;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

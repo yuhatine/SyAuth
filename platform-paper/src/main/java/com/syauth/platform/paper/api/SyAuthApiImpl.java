@@ -1,19 +1,19 @@
-package com.swiftlogin.platform.paper.api;
+package com.syauth.platform.paper.api;
 
-import com.swiftlogin.api.SwiftLoginApi;
-import com.swiftlogin.core.account.AccountService;
-import com.swiftlogin.core.auth.AuthStateRegistry;
+import com.syauth.api.SyAuthApi;
+import com.syauth.core.account.AccountService;
+import com.syauth.core.auth.AuthStateRegistry;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import org.bukkit.entity.Player;
 
-/** Platform implementation of the public {@link SwiftLoginApi}. */
-public final class SwiftLoginApiImpl implements SwiftLoginApi {
+/** Platform implementation of the public {@link SyAuthApi}. */
+public final class SyAuthApiImpl implements SyAuthApi {
 
   private final AuthStateRegistry authStateRegistry;
   private final AccountService accountService;
 
-  public SwiftLoginApiImpl(AuthStateRegistry authStateRegistry, AccountService accountService) {
+  public SyAuthApiImpl(AuthStateRegistry authStateRegistry, AccountService accountService) {
     this.authStateRegistry =
         Objects.requireNonNull(authStateRegistry, "authStateRegistry cannot be null");
     this.accountService = Objects.requireNonNull(accountService, "accountService cannot be null");

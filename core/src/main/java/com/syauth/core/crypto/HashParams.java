@@ -1,4 +1,4 @@
-package com.swiftlogin.core.crypto;
+package com.syauth.core.crypto;
 
 /**
  * Parameters for Argon2id password hashing.

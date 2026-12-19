@@ -1,4 +1,4 @@
-package com.swiftlogin.platform.paper.auth;
+package com.syauth.platform.paper.auth;
 
 import java.time.Clock;
 import java.time.Instant;

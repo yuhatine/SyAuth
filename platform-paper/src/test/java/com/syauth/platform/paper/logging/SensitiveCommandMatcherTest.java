@@ -1,4 +1,4 @@
-package com.swiftlogin.platform.paper.logging;
+package com.syauth.platform.paper.logging;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -32,23 +32,22 @@ class SensitiveCommandMatcherTest {
     assertTrue(SensitiveCommandMatcher.isSensitive("Steve issued server command: /REG Pass1"));
     assertTrue(
         SensitiveCommandMatcher.isSensitive(
-            "Steve issued server command: /swiftlogin:login mySecret123"));
+            "Steve issued server command: /syauth:login mySecret123"));
     assertTrue(
-        SensitiveCommandMatcher.isSensitive(
-            "Steve issued server command: /SWIFTLOGIN:REGISTER Pass1"));
+        SensitiveCommandMatcher.isSensitive("Steve issued server command: /SYAUTH:REGISTER Pass1"));
   }
 
   @Test
   void matchesAdminChangePasswordCommand() {
     assertTrue(
         SensitiveCommandMatcher.isSensitive(
-            "Admin issued server command: /swiftlogin changepassword Steve newPass"));
+            "Admin issued server command: /syauth changepassword Steve newPass"));
     assertTrue(
         SensitiveCommandMatcher.isSensitive(
-            "Admin issued server command: /swiftlogin:swiftlogin changepassword Steve newPass"));
+            "Admin issued server command: /syauth:syauth changepassword Steve newPass"));
     assertTrue(
         SensitiveCommandMatcher.isSensitive(
-            "Admin issued server command: /swiftlogin CHANGEPASS Steve newPass"));
+            "Admin issued server command: /syauth CHANGEPASS Steve newPass"));
   }
 
   @Test
@@ -61,7 +60,7 @@ class SensitiveCommandMatcherTest {
             "Admin issued server command: /SLOGIN changepassword Steve x"));
     assertTrue(
         SensitiveCommandMatcher.isSensitive(
-            "Admin issued server command: /swiftlogin:slogin changepassword Steve x"));
+            "Admin issued server command: /syauth:slogin changepassword Steve x"));
     assertFalse(
         SensitiveCommandMatcher.isSensitive("Admin issued server command: /slogin info Steve"));
     assertFalse(SensitiveCommandMatcher.isSensitive("Admin issued server command: /slogin reload"));
@@ -76,15 +75,14 @@ class SensitiveCommandMatcherTest {
   @Test
   void ignoresNonSensitiveAdminAndVanillaCommands() {
     assertFalse(
-        SensitiveCommandMatcher.isSensitive("Admin issued server command: /swiftlogin info Steve"));
-    assertFalse(
-        SensitiveCommandMatcher.isSensitive("Admin issued server command: /swiftlogin reload"));
-    assertFalse(
-        SensitiveCommandMatcher.isSensitive(
-            "Admin issued server command: /swiftlogin unregister Steve"));
+        SensitiveCommandMatcher.isSensitive("Admin issued server command: /syauth info Steve"));
+    assertFalse(SensitiveCommandMatcher.isSensitive("Admin issued server command: /syauth reload"));
     assertFalse(
         SensitiveCommandMatcher.isSensitive(
-            "Admin issued server command: /swiftlogin forcelogin Steve"));
+            "Admin issued server command: /syauth unregister Steve"));
+    assertFalse(
+        SensitiveCommandMatcher.isSensitive(
+            "Admin issued server command: /syauth forcelogin Steve"));
     assertFalse(
         SensitiveCommandMatcher.isSensitive("Steve issued server command: /gamemode creative"));
     assertFalse(

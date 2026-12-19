@@ -1,4 +1,4 @@
-package com.swiftlogin.platform.paper.command;
+package com.syauth.platform.paper.command;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;

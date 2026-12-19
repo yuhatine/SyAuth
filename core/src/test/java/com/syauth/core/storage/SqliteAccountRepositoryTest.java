@@ -1,4 +1,4 @@
-package com.swiftlogin.core.storage;
+package com.syauth.core.storage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -7,9 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.swiftlogin.core.account.Account;
-import com.swiftlogin.core.account.NameNormalizer;
-import com.swiftlogin.core.account.NewAccount;
+import com.syauth.core.account.Account;
+import com.syauth.core.account.NameNormalizer;
+import com.syauth.core.account.NewAccount;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -331,41 +331,31 @@ class SqliteAccountRepositoryTest {
   void batchWriteAndReadBackAuditEvents(@TempDir Path tempDir) {
     Path dbFile = tempDir.resolve("audit_test.db");
     try (SqliteAccountRepository repository = new SqliteAccountRepository(dbFile)) {
-      List<com.swiftlogin.core.audit.AuditEvent> events =
+      List<com.syauth.core.audit.AuditEvent> events =
           List.of(
-              new com.swiftlogin.core.audit.AuditEvent(
-                  1000L, com.swiftlogin.core.audit.AuditType.REGISTER, "alex", "1.1.1.1", null),
-              new com.swiftlogin.core.audit.AuditEvent(
-                  2000L,
-                  com.swiftlogin.core.audit.AuditType.LOGIN_SUCCESS,
-                  "alex",
-                  "1.1.1.1",
-                  null),
-              new com.swiftlogin.core.audit.AuditEvent(
-                  3000L,
-                  com.swiftlogin.core.audit.AuditType.PASSWORD_CHANGED,
-                  "alex",
-                  "1.1.1.1",
-                  null),
-              new com.swiftlogin.core.audit.AuditEvent(
-                  4000L, com.swiftlogin.core.audit.AuditType.REGISTER, "steve", "2.2.2.2", null));
+              new com.syauth.core.audit.AuditEvent(
+                  1000L, com.syauth.core.audit.AuditType.REGISTER, "alex", "1.1.1.1", null),
+              new com.syauth.core.audit.AuditEvent(
+                  2000L, com.syauth.core.audit.AuditType.LOGIN_SUCCESS, "alex", "1.1.1.1", null),
+              new com.syauth.core.audit.AuditEvent(
+                  3000L, com.syauth.core.audit.AuditType.PASSWORD_CHANGED, "alex", "1.1.1.1", null),
+              new com.syauth.core.audit.AuditEvent(
+                  4000L, com.syauth.core.audit.AuditType.REGISTER, "steve", "2.2.2.2", null));
 
       repository.insertAuditEvents(events);
 
-      List<com.swiftlogin.core.audit.AuditEvent> alexLogs =
-          repository.findAuditLogsByName("alex", 10);
+      List<com.syauth.core.audit.AuditEvent> alexLogs = repository.findAuditLogsByName("alex", 10);
       assertEquals(3, alexLogs.size());
       // Newest first
       assertEquals(3000L, alexLogs.get(0).at());
-      assertEquals(com.swiftlogin.core.audit.AuditType.PASSWORD_CHANGED, alexLogs.get(0).type());
+      assertEquals(com.syauth.core.audit.AuditType.PASSWORD_CHANGED, alexLogs.get(0).type());
       assertEquals(2000L, alexLogs.get(1).at());
-      assertEquals(com.swiftlogin.core.audit.AuditType.LOGIN_SUCCESS, alexLogs.get(1).type());
+      assertEquals(com.syauth.core.audit.AuditType.LOGIN_SUCCESS, alexLogs.get(1).type());
       assertEquals(1000L, alexLogs.get(2).at());
-      assertEquals(com.swiftlogin.core.audit.AuditType.REGISTER, alexLogs.get(2).type());
+      assertEquals(com.syauth.core.audit.AuditType.REGISTER, alexLogs.get(2).type());
 
       // Limit capping works
-      List<com.swiftlogin.core.audit.AuditEvent> cappedLogs =
-          repository.findAuditLogsByName("alex", 2);
+      List<com.syauth.core.audit.AuditEvent> cappedLogs = repository.findAuditLogsByName("alex", 2);
       assertEquals(2, cappedLogs.size());
       assertEquals(3000L, cappedLogs.get(0).at());
       assertEquals(2000L, cappedLogs.get(1).at());
@@ -376,23 +366,15 @@ class SqliteAccountRepositoryTest {
   void retentionPurgeDeletesOnlyOldRows(@TempDir Path tempDir) {
     Path dbFile = tempDir.resolve("purge_test.db");
     try (SqliteAccountRepository repository = new SqliteAccountRepository(dbFile)) {
-      List<com.swiftlogin.core.audit.AuditEvent> events =
+      List<com.syauth.core.audit.AuditEvent> events =
           List.of(
-              new com.swiftlogin.core.audit.AuditEvent(
-                  1000L,
-                  com.swiftlogin.core.audit.AuditType.LOGIN_FAILURE,
-                  "target",
-                  "1.1.1.1",
-                  null),
-              new com.swiftlogin.core.audit.AuditEvent(
-                  5000L,
-                  com.swiftlogin.core.audit.AuditType.LOGIN_FAILURE,
-                  "target",
-                  "1.1.1.1",
-                  null),
-              new com.swiftlogin.core.audit.AuditEvent(
+              new com.syauth.core.audit.AuditEvent(
+                  1000L, com.syauth.core.audit.AuditType.LOGIN_FAILURE, "target", "1.1.1.1", null),
+              new com.syauth.core.audit.AuditEvent(
+                  5000L, com.syauth.core.audit.AuditType.LOGIN_FAILURE, "target", "1.1.1.1", null),
+              new com.syauth.core.audit.AuditEvent(
                   10000L,
-                  com.swiftlogin.core.audit.AuditType.LOGIN_SUCCESS,
+                  com.syauth.core.audit.AuditType.LOGIN_SUCCESS,
                   "target",
                   "1.1.1.1",
                   null));
@@ -403,7 +385,7 @@ class SqliteAccountRepositoryTest {
       int deleted = repository.purgeAuditLogsOlderThan(6000L);
       assertEquals(2, deleted);
 
-      List<com.swiftlogin.core.audit.AuditEvent> remaining =
+      List<com.syauth.core.audit.AuditEvent> remaining =
           repository.findAuditLogsByName("target", 10);
       assertEquals(1, remaining.size());
       assertEquals(10000L, remaining.get(0).at());

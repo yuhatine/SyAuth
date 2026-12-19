@@ -1,4 +1,4 @@
-package com.swiftlogin.api.event;
+package com.syauth.api.event;
 
 /** Identifies the method by which a player became authenticated. */
 public enum AuthMethod {

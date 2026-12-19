@@ -1,29 +1,29 @@
-package com.swiftlogin.platform.paper.antibot;
+package com.syauth.platform.paper.antibot;
 
-import com.swiftlogin.core.account.NameNormalizer;
-import com.swiftlogin.core.antibot.AntiBotAction;
-import com.swiftlogin.core.antibot.AssessmentStore;
-import com.swiftlogin.core.antibot.AttackMode;
-import com.swiftlogin.core.antibot.ChallengeHistory;
-import com.swiftlogin.core.antibot.ChallengeService;
-import com.swiftlogin.core.antibot.Decision;
-import com.swiftlogin.core.antibot.JoinRateTracker;
-import com.swiftlogin.core.antibot.NameHeuristics;
-import com.swiftlogin.core.antibot.NameSeriesTracker;
-import com.swiftlogin.core.antibot.RiskAssessment;
-import com.swiftlogin.core.antibot.RiskEngine;
-import com.swiftlogin.core.antibot.RiskInput;
-import com.swiftlogin.core.antibot.RiskPresets;
-import com.swiftlogin.core.antibot.Signal;
-import com.swiftlogin.core.audit.AuditEvent;
-import com.swiftlogin.core.audit.AuditService;
-import com.swiftlogin.core.audit.AuditType;
-import com.swiftlogin.core.auth.AuthState;
-import com.swiftlogin.core.net.IpListLoader;
-import com.swiftlogin.core.net.IpPolicy;
-import com.swiftlogin.platform.paper.auth.PlayerAuthCoordinator;
-import com.swiftlogin.platform.paper.config.SwiftLoginConfig;
-import com.swiftlogin.platform.paper.message.MessageService;
+import com.syauth.core.account.NameNormalizer;
+import com.syauth.core.antibot.AntiBotAction;
+import com.syauth.core.antibot.AssessmentStore;
+import com.syauth.core.antibot.AttackMode;
+import com.syauth.core.antibot.ChallengeHistory;
+import com.syauth.core.antibot.ChallengeService;
+import com.syauth.core.antibot.Decision;
+import com.syauth.core.antibot.JoinRateTracker;
+import com.syauth.core.antibot.NameHeuristics;
+import com.syauth.core.antibot.NameSeriesTracker;
+import com.syauth.core.antibot.RiskAssessment;
+import com.syauth.core.antibot.RiskEngine;
+import com.syauth.core.antibot.RiskInput;
+import com.syauth.core.antibot.RiskPresets;
+import com.syauth.core.antibot.Signal;
+import com.syauth.core.audit.AuditEvent;
+import com.syauth.core.audit.AuditService;
+import com.syauth.core.audit.AuditType;
+import com.syauth.core.auth.AuthState;
+import com.syauth.core.net.IpListLoader;
+import com.syauth.core.net.IpPolicy;
+import com.syauth.platform.paper.auth.PlayerAuthCoordinator;
+import com.syauth.platform.paper.config.SyAuthConfig;
+import com.syauth.platform.paper.message.MessageService;
 import java.net.InetAddress;
 import java.time.Clock;
 import java.time.Duration;
@@ -49,7 +49,7 @@ import org.bukkit.entity.Player;
 public final class AntiBotService {
 
   private final Clock clock;
-  private final Supplier<SwiftLoginConfig> configSupplier;
+  private final Supplier<SyAuthConfig> configSupplier;
   private final JoinRateTracker joinRateTracker;
   private final NameSeriesTracker nameSeriesTracker;
   private final ChallengeHistory challengeHistory;
@@ -71,7 +71,7 @@ public final class AntiBotService {
 
   public AntiBotService(
       Clock clock,
-      Supplier<SwiftLoginConfig> configSupplier,
+      Supplier<SyAuthConfig> configSupplier,
       JoinRateTracker joinRateTracker,
       NameSeriesTracker nameSeriesTracker,
       ChallengeHistory challengeHistory,
@@ -99,7 +99,7 @@ public final class AntiBotService {
 
   public AntiBotService(
       Clock clock,
-      Supplier<SwiftLoginConfig> configSupplier,
+      Supplier<SyAuthConfig> configSupplier,
       JoinRateTracker joinRateTracker,
       NameSeriesTracker nameSeriesTracker,
       ChallengeHistory challengeHistory,
@@ -128,7 +128,7 @@ public final class AntiBotService {
 
   public AntiBotService(
       Clock clock,
-      Supplier<SwiftLoginConfig> configSupplier,
+      Supplier<SyAuthConfig> configSupplier,
       JoinRateTracker joinRateTracker,
       NameSeriesTracker nameSeriesTracker,
       ChallengeHistory challengeHistory,
@@ -219,7 +219,7 @@ public final class AntiBotService {
     if (messageService != null) {
       try {
         for (Player p : org.bukkit.Bukkit.getOnlinePlayers()) {
-          if (p != null && p.hasPermission("swiftlogin.admin")) {
+          if (p != null && p.hasPermission("syauth.admin")) {
             messageService.send(p, msgKey, placeholders);
           }
         }
@@ -234,7 +234,7 @@ public final class AntiBotService {
    * @param address client IP address
    */
   public void recordConnection(InetAddress address) {
-    SwiftLoginConfig config = configSupplier.get();
+    SyAuthConfig config = configSupplier.get();
     if (!config.antiBot().enabled()) {
       return;
     }
@@ -279,7 +279,7 @@ public final class AntiBotService {
       boolean brandMissing,
       boolean brandBlocked,
       boolean localeMissing) {
-    SwiftLoginConfig config = configSupplier.get();
+    SyAuthConfig config = configSupplier.get();
     if (!config.antiBot().enabled()) {
       return new RiskAssessment(0, Collections.emptyList(), Decision.ALLOW);
     }
@@ -390,7 +390,7 @@ public final class AntiBotService {
     if (player == null || !player.isOnline()) {
       return;
     }
-    SwiftLoginConfig config = configSupplier.get();
+    SyAuthConfig config = configSupplier.get();
     if (!config.antiBot().enabled()) {
       return;
     }

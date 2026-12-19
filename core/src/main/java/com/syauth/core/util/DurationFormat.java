@@ -1,4 +1,4 @@
-package com.swiftlogin.core.util;
+package com.syauth.core.util;
 
 /** Pure utility for formatting time durations into concise, human-readable strings. */
 public final class DurationFormat {

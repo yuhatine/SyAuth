@@ -1,4 +1,4 @@
-package com.swiftlogin.platform.paper.message;
+package com.syauth.platform.paper.message;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -14,14 +14,14 @@ class MessageCatalogTest {
     Map<String, String> primary = Map.of("error.unavailable", "Tidak tersedia.");
     Map<String, String> fallback =
         Map.of(
-            "prefix", "[SwiftLogin] ",
+            "prefix", "[SyAuth] ",
             "error.unavailable", "Unavailable.",
             "error.internal", "Internal error.");
 
     MessageCatalog catalog = new MessageCatalog(primary, fallback, msg -> {});
 
     assertEquals("Tidak tersedia.", catalog.getMessage("error.unavailable"));
-    assertEquals("[SwiftLogin] ", catalog.getMessage("prefix"));
+    assertEquals("[SyAuth] ", catalog.getMessage("prefix"));
     assertEquals("Internal error.", catalog.getMessage("error.internal"));
   }
 

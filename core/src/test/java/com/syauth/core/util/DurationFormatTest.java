@@ -1,4 +1,4 @@
-package com.swiftlogin.core.util;
+package com.syauth.core.util;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 

@@ -1,4 +1,4 @@
-package com.swiftlogin.platform.paper.guard;
+package com.syauth.platform.paper.guard;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -52,12 +52,11 @@ class RuntimeRequirementsTest {
     logger.setUseParentHandlers(false);
     logger.addHandler(handler);
 
-    List<String> testClasses =
-        List.of("java.lang.String", "com.swiftlogin.nonexistent.MissingClass");
+    List<String> testClasses = List.of("java.lang.String", "com.syauth.nonexistent.MissingClass");
     List<String> missing =
         RuntimeRequirements.check(getClass().getClassLoader(), testClasses, logger);
 
-    assertEquals(List.of("com.swiftlogin.nonexistent.MissingClass"), missing);
+    assertEquals(List.of("com.syauth.nonexistent.MissingClass"), missing);
     assertFalse(
         handler.records.stream().anyMatch(r -> r.getMessage().equals("Runtime requirements OK")));
     assertTrue(

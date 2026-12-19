@@ -1,4 +1,4 @@
-package com.swiftlogin.core.antibot;
+package com.syauth.core.antibot;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 

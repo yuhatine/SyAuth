@@ -1,4 +1,4 @@
-package com.swiftlogin.platform.paper.command;
+package com.syauth.platform.paper.command;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -7,7 +7,7 @@ import java.util.Locale;
 import java.util.Objects;
 
 /**
- * Pure tab-completion helper for administrative commands (/swiftlogin and /slogin).
+ * Pure tab-completion helper for administrative commands (/syauth and /slogin).
  *
  * <p>Does not interact with Bukkit APIs or storage backends.
  */

@@ -1,4 +1,4 @@
-package com.swiftlogin.platform.paper.scheduler;
+package com.syauth.platform.paper.scheduler;
 
 public interface SchedulerAdapter {
 

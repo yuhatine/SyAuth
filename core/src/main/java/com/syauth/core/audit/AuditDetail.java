@@ -1,4 +1,4 @@
-package com.swiftlogin.core.audit;
+package com.syauth.core.audit;
 
 /** Helper utility for preparing audit detail text. */
 public final class AuditDetail {

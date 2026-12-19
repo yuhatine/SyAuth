@@ -1,7 +1,7 @@
 {
-  "name": "swiftlogin-botsim",
+  "name": "syauth-botsim",
   "version": "1.0.0",
-  "description": "Anti-bot simulation tool for testing SwiftLogin on Paper servers",
+  "description": "Anti-bot simulation tool for testing SyAuth on Paper servers",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"

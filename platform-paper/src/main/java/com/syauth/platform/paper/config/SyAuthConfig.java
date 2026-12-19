@@ -1,11 +1,11 @@
-package com.swiftlogin.platform.paper.config;
+package com.syauth.platform.paper.config;
 
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
-public record SwiftLoginConfig(
+public record SyAuthConfig(
     int configVersion,
     String language,
     AuthConfig auth,
@@ -19,7 +19,7 @@ public record SwiftLoginConfig(
     AuditConfig audit,
     AntiBotConfig antiBot) {
 
-  public SwiftLoginConfig {
+  public SyAuthConfig {
     Objects.requireNonNull(language, "language cannot be null");
     Objects.requireNonNull(auth, "auth cannot be null");
     Objects.requireNonNull(hashing, "hashing cannot be null");
@@ -33,7 +33,7 @@ public record SwiftLoginConfig(
     Objects.requireNonNull(antiBot, "antiBot cannot be null");
   }
 
-  public SwiftLoginConfig(
+  public SyAuthConfig(
       int configVersion,
       String language,
       AuthConfig auth,
@@ -60,7 +60,7 @@ public record SwiftLoginConfig(
         defaultAntiBot());
   }
 
-  public SwiftLoginConfig(
+  public SyAuthConfig(
       int configVersion,
       String language,
       AuthConfig auth,
@@ -85,7 +85,7 @@ public record SwiftLoginConfig(
         new AuditConfig(true, 90));
   }
 
-  public SwiftLoginConfig(
+  public SyAuthConfig(
       int configVersion,
       String language,
       AuthConfig auth,
@@ -108,7 +108,7 @@ public record SwiftLoginConfig(
         new RegistrationConfig(3));
   }
 
-  public SwiftLoginConfig(
+  public SyAuthConfig(
       int configVersion,
       String language,
       AuthConfig auth,
@@ -198,17 +198,16 @@ public record SwiftLoginConfig(
       Objects.requireNonNull(name, "name cannot be null");
     }
 
-    public com.swiftlogin.core.auth.LoginThrottle.Rules toRules() {
-      return new com.swiftlogin.core.auth.LoginThrottle.Rules(
+    public com.syauth.core.auth.LoginThrottle.Rules toRules() {
+      return new com.syauth.core.auth.LoginThrottle.Rules(
           enabled,
           windowSeconds,
           backoffMultiplier,
           maxLockSeconds,
-          new com.swiftlogin.core.auth.LoginThrottle.ScopeRule(
+          new com.syauth.core.auth.LoginThrottle.ScopeRule(
               nameIp.maxFailures(), nameIp.baseLockSeconds()),
-          new com.swiftlogin.core.auth.LoginThrottle.ScopeRule(
-              ip.maxFailures(), ip.baseLockSeconds()),
-          new com.swiftlogin.core.auth.LoginThrottle.ScopeRule(
+          new com.syauth.core.auth.LoginThrottle.ScopeRule(ip.maxFailures(), ip.baseLockSeconds()),
+          new com.syauth.core.auth.LoginThrottle.ScopeRule(
               name.maxFailures(), name.baseLockSeconds()));
     }
   }

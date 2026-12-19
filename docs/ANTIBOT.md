@@ -1,6 +1,6 @@
 # Anti-Bot Protection Subsystem
 
-This document describes the design, list formats, risk engine, tuning, and operational limits of the SwiftLogin anti-bot subsystem.
+This document describes the design, list formats, risk engine, tuning, and operational limits of the SyAuth anti-bot subsystem.
 
 ---
 
@@ -15,14 +15,14 @@ This document describes the design, list formats, risk engine, tuning, and opera
 - Dynamically activates an automated attack mode during connection floods to tighten verification thresholds while permitting verified returning players to connect normally.
 
 ### What it does not do
-- **It does not stop network-level floods (handshake, ping, bandwidth):** SwiftLogin operates inside the Minecraft Paper server application layer. It cannot prevent exhaustion of server network bandwidth, TCP SYN floods, raw TCP connection floods, or Minecraft handshake packet floods that saturate the server networking threads before reaching Bukkit pre-login events. To defend against network-level and bandwidth floods, use an external firewall (e.g., Linux iptables/nftables), TCPShield, Cosmic Guard, Cloudflare Spectrum, or a dedicated proxy layer.
+- **It does not stop network-level floods (handshake, ping, bandwidth):** SyAuth operates inside the Minecraft Paper server application layer. It cannot prevent exhaustion of server network bandwidth, TCP SYN floods, raw TCP connection floods, or Minecraft handshake packet floods that saturate the server networking threads before reaching Bukkit pre-login events. To defend against network-level and bandwidth floods, use an external firewall (e.g., Linux iptables/nftables), TCPShield, Cosmic Guard, Cloudflare Spectrum, or a dedicated proxy layer.
 - **It does not authenticate players:** Anti-bot decisions only dictate whether an extra obstacle (such as a captcha challenge) is presented or if the connection is refused. Passing a challenge or matching an allowlist only produces an `ALLOW` decision; authentication requires valid credentials or an active session.
 
 ---
 
 ## Lists
 
-SwiftLogin uses three local CIDR IP list files stored in the plugin's data folder under `anti-bot/`:
+SyAuth uses three local CIDR IP list files stored in the plugin's data folder under `anti-bot/`:
 - `anti-bot/allowlist.txt`: IPs matching this list always evaluate to `ALLOW` (bypassing risk scoring and challenges) and take precedence over the blocklist.
 - `anti-bot/greylist.txt`: IPs matching this list receive additional risk points (+25 default).
 - `anti-bot/blocklist.txt`: IPs matching this list are immediately refused at pre-login (`DENY`).
@@ -88,7 +88,7 @@ Any non-zero value specified in `config.yml` overrides the corresponding preset 
 ### Inspecting Live Scores
 Administrators can inspect the latest anti-bot assessment for any player who recently attempted to connect:
 ```
-/swiftlogin antibot score <player>
+/syauth antibot score <player>
 ```
 This displays:
 - The total computed risk score.
@@ -98,7 +98,7 @@ This displays:
 ### Reviewing Audit Records
 Whenever an evaluation results in a decision other than `ALLOW`, an audit event of type `ANTIBOT_ASSESSED` is recorded:
 ```
-/swiftlogin audit <player> [count]
+/syauth audit <player> [count]
 ```
 The audit record detail contains:
 `decision=<decision>;score=<score>;signals=<signal-codes>`
@@ -106,7 +106,7 @@ Only fixed signal codes appear in the audit trail.
 
 ### Recommended Tuning Workflow
 1. Start in `observe` mode on your live or staging server.
-2. Review scores of legitimate players connecting and joining via `/swiftlogin antibot score <name>` and `/swiftlogin audit <name>`.
+2. Review scores of legitimate players connecting and joining via `/syauth antibot score <name>` and `/syauth audit <name>`.
 3. Check for false positives: if legitimate players from certain networks or names score above the challenge threshold, adjust `weights` or whitelist specific ranges in `anti-bot/allowlist.txt`.
 4. Once comfortable with the baseline scores, switch to `enforce` mode.
 
@@ -117,7 +117,7 @@ Only fixed signal codes appear in the audit trail.
 The anti-bot subsystem provides application-layer defense against automated connection floods and credential stuffing, but operators must understand its concrete operational limits:
 
 1. **No Protection Against Handshake, Ping, or Bandwidth Floods:**
-   SwiftLogin runs inside the Minecraft Paper server. Floods targeting the TCP layer, raw connection limits, Minecraft handshake packets, server list pings, or saturating network bandwidth must be mitigated by an upstream firewall (iptables/nftables), anti-DDoS proxy (TCPShield, Cosmic Guard, Cloudflare Spectrum), or reverse proxy.
+   SyAuth runs inside the Minecraft Paper server. Floods targeting the TCP layer, raw connection limits, Minecraft handshake packets, server list pings, or saturating network bandwidth must be mitigated by an upstream firewall (iptables/nftables), anti-DDoS proxy (TCPShield, Cosmic Guard, Cloudflare Spectrum), or reverse proxy.
 
 2. **Captcha Code Scope:**
    The in-game captcha code challenge (`/captcha <code>`) stops generic join-and-spam bots that flood chat or try to crash the server without reading in-game messages. However, it does not stop sophisticated, targeted bots designed specifically to parse chat messages and auto-submit the code.

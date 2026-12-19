@@ -5,7 +5,7 @@ plugins {
 }
 
 allprojects {
-    group = "com.swiftlogin"
+    group = "com.syauth"
     version = "0.1.0-SNAPSHOT"
 }
 

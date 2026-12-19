@@ -1,4 +1,4 @@
-package com.swiftlogin.platform.paper;
+package com.syauth.platform.paper;
 
 import java.util.Optional;
 import java.util.OptionalInt;

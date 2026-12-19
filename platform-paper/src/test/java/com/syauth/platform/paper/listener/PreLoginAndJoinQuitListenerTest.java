@@ -1,21 +1,21 @@
-package com.swiftlogin.platform.paper.listener;
+package com.syauth.platform.paper.listener;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.swiftlogin.core.account.AccountService;
-import com.swiftlogin.core.account.NameReservations;
-import com.swiftlogin.core.auth.AuthState;
-import com.swiftlogin.core.auth.AuthStateRegistry;
-import com.swiftlogin.platform.paper.auth.FailedAttemptTracker;
-import com.swiftlogin.platform.paper.auth.PlayerAuthCoordinator;
-import com.swiftlogin.platform.paper.auth.PreLoginCache;
-import com.swiftlogin.platform.paper.config.SwiftLoginConfig;
-import com.swiftlogin.platform.paper.message.MessageCatalog;
-import com.swiftlogin.platform.paper.message.MessageService;
-import com.swiftlogin.platform.paper.scheduler.SchedulerAdapter;
-import com.swiftlogin.platform.paper.scheduler.Task;
+import com.syauth.core.account.AccountService;
+import com.syauth.core.account.NameReservations;
+import com.syauth.core.auth.AuthState;
+import com.syauth.core.auth.AuthStateRegistry;
+import com.syauth.platform.paper.auth.FailedAttemptTracker;
+import com.syauth.platform.paper.auth.PlayerAuthCoordinator;
+import com.syauth.platform.paper.auth.PreLoginCache;
+import com.syauth.platform.paper.config.SyAuthConfig;
+import com.syauth.platform.paper.message.MessageCatalog;
+import com.syauth.platform.paper.message.MessageService;
+import com.syauth.platform.paper.scheduler.SchedulerAdapter;
+import com.syauth.platform.paper.scheduler.Task;
 import java.lang.reflect.Proxy;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -105,7 +105,7 @@ class PreLoginAndJoinQuitListenerTest {
   private NameReservations reservations;
   private PreLoginCache preLoginCache;
   private MessageService messageService;
-  private SwiftLoginConfig config;
+  private SyAuthConfig config;
   private AuthStateRegistry authStateRegistry;
   private FailedAttemptTracker failedAttemptTracker;
   private PlayerAuthCoordinator coordinator;
@@ -130,26 +130,26 @@ class PreLoginAndJoinQuitListenerTest {
     MessageCatalog catalog = new MessageCatalog(msgs, msgs, warning -> {});
     this.messageService = new MessageService(catalog);
 
-    SwiftLoginConfig.AuthConfig authConfig =
-        new SwiftLoginConfig.AuthConfig(
+    SyAuthConfig.AuthConfig authConfig =
+        new SyAuthConfig.AuthConfig(
             60,
             10,
             5,
             true,
             "^[a-zA-Z0-9_]{3,16}$",
             Pattern.compile("^[a-zA-Z0-9_]{3,16}$"),
-            new SwiftLoginConfig.PasswordConfig(8, 64),
+            new SyAuthConfig.PasswordConfig(8, 64),
             List.of());
     this.config =
-        new SwiftLoginConfig(
+        new SyAuthConfig(
             2,
             "en",
             authConfig,
-            new SwiftLoginConfig.HashingConfig(65536, 3, 1, 2, 64),
-            new SwiftLoginConfig.StorageConfig("sqlite", "accounts.db"),
-            new SwiftLoginConfig.PrivacyConfig(false),
-            new SwiftLoginConfig.IpConfig(true, List.of()),
-            new SwiftLoginConfig.SessionConfig(false, 10));
+            new SyAuthConfig.HashingConfig(65536, 3, 1, 2, 64),
+            new SyAuthConfig.StorageConfig("sqlite", "accounts.db"),
+            new SyAuthConfig.PrivacyConfig(false),
+            new SyAuthConfig.IpConfig(true, List.of()),
+            new SyAuthConfig.SessionConfig(false, 10));
 
     this.coordinator =
         new PlayerAuthCoordinator(
@@ -163,8 +163,7 @@ class PreLoginAndJoinQuitListenerTest {
             uuid -> null);
   }
 
-  private static class DummyAccountRepository
-      implements com.swiftlogin.core.storage.AccountRepository {
+  private static class DummyAccountRepository implements com.syauth.core.storage.AccountRepository {
     private final boolean registered;
     private final boolean throwException;
 
@@ -174,20 +173,20 @@ class PreLoginAndJoinQuitListenerTest {
     }
 
     @Override
-    public Optional<com.swiftlogin.core.account.Account> findByNameLower(String nameLower) {
+    public Optional<com.syauth.core.account.Account> findByNameLower(String nameLower) {
       if (throwException) {
-        throw new com.swiftlogin.core.storage.StorageException("Database unavailable", null);
+        throw new com.syauth.core.storage.StorageException("Database unavailable", null);
       }
       if (registered) {
         return Optional.of(
-            new com.swiftlogin.core.account.Account(
+            new com.syauth.core.account.Account(
                 1L, nameLower, "RealName", "hash", 1000L, null, null, null));
       }
       return Optional.empty();
     }
 
     @Override
-    public boolean insert(com.swiftlogin.core.account.NewAccount account) {
+    public boolean insert(com.syauth.core.account.NewAccount account) {
       return true;
     }
 
@@ -210,18 +209,17 @@ class PreLoginAndJoinQuitListenerTest {
 
   private AccountService createAccountService(boolean registered, boolean throwException) {
     DummyAccountRepository repo = new DummyAccountRepository(registered, throwException);
-    com.swiftlogin.core.storage.StorageExecutor storage =
-        new com.swiftlogin.core.storage.StorageExecutor(repo);
-    com.swiftlogin.core.crypto.HashService hash =
-        new com.swiftlogin.core.crypto.HashService(
-            new com.swiftlogin.core.crypto.Argon2idHasher(
-                new com.swiftlogin.core.crypto.HashParams(8, 1, 1, 16, 32)),
+    com.syauth.core.storage.StorageExecutor storage =
+        new com.syauth.core.storage.StorageExecutor(repo);
+    com.syauth.core.crypto.HashService hash =
+        new com.syauth.core.crypto.HashService(
+            new com.syauth.core.crypto.Argon2idHasher(
+                new com.syauth.core.crypto.HashParams(8, 1, 1, 16, 32)),
             1,
             1);
-    com.swiftlogin.core.account.NameValidator nv =
-        new com.swiftlogin.core.account.NameValidator("^[a-zA-Z0-9_]{3,16}$");
-    com.swiftlogin.core.account.PasswordPolicy pp =
-        new com.swiftlogin.core.account.PasswordPolicy(8, 64);
+    com.syauth.core.account.NameValidator nv =
+        new com.syauth.core.account.NameValidator("^[a-zA-Z0-9_]{3,16}$");
+    com.syauth.core.account.PasswordPolicy pp = new com.syauth.core.account.PasswordPolicy(8, 64);
 
     return new AccountService(repo, storage, hash, nv, pp, clock, false);
   }
@@ -454,15 +452,15 @@ class PreLoginAndJoinQuitListenerTest {
   @Test
   void joinWithActiveSessionRestoresAuthenticationAutomatically() {
     this.config =
-        new SwiftLoginConfig(
+        new SyAuthConfig(
             2,
             "en",
             config.auth(),
             config.hashing(),
             config.storage(),
             config.privacy(),
-            new SwiftLoginConfig.IpConfig(true, List.of()),
-            new SwiftLoginConfig.SessionConfig(true, 10));
+            new SyAuthConfig.IpConfig(true, List.of()),
+            new SyAuthConfig.SessionConfig(true, 10));
 
     UUID uuid = UUID.randomUUID();
     coordinator.sessionStore().remember("Steve", "198.51.100.1", java.time.Duration.ofMinutes(10));
@@ -485,20 +483,20 @@ class PreLoginAndJoinQuitListenerTest {
   @Test
   void quitWhenAuthenticatedSavesSessionIfEnabled() {
     this.config =
-        new SwiftLoginConfig(
+        new SyAuthConfig(
             2,
             "en",
             config.auth(),
             config.hashing(),
             config.storage(),
             config.privacy(),
-            new SwiftLoginConfig.IpConfig(true, List.of()),
-            new SwiftLoginConfig.SessionConfig(true, 10));
+            new SyAuthConfig.IpConfig(true, List.of()),
+            new SyAuthConfig.SessionConfig(true, 10));
 
     UUID uuid = UUID.randomUUID();
     coordinator.setAuthenticated(
         createMockPlayer(uuid, "Steve", new AtomicBoolean(true), new AtomicReference<>()),
-        com.swiftlogin.api.event.AuthMethod.LOGIN);
+        com.syauth.api.event.AuthMethod.LOGIN);
 
     Player player =
         createMockPlayer(uuid, "Steve", new AtomicBoolean(true), new AtomicReference<>());

@@ -48,7 +48,7 @@ Everything not explicitly allowed is blocked. Allowed before login: head rotatio
 
 ## Admin
 
-- Permission `swiftlogin.admin` (default: op) guards every admin subcommand.
+- Permission `syauth.admin` (default: op) guards every admin subcommand.
 - Admin password changes follow the same hashing path as player changes.
 
 ## Stage 2: sessions and IP rules
@@ -67,7 +67,7 @@ Everything not explicitly allowed is blocked. Allowed before login: head rotatio
   1. `NAME_IP`: Failures for a specific player name from a specific IP key. Protects against targeted attacks while isolating the lockout to that specific connection pair.
   2. `IP`: Failures from one IP key across all names. Mitigates password-spraying attacks where an attacker attempts common passwords across many accounts.
   3. `NAME`: Failures for a specific player name across all IPs. Mitigates distributed credential stuffing against a single high-value target.
-- Name-lock Trade-off: A distributed attacker can lock a player's name across all IPs for a duration. This is an unavoidable trade-off when protecting against botnets. Administrators can immediately clear this state via `/swiftlogin unlock <player>` or `/swiftlogin unlock-ip <ip>`.
+- Name-lock Trade-off: A distributed attacker can lock a player's name across all IPs for a duration. This is an unavoidable trade-off when protecting against botnets. Administrators can immediately clear this state via `/syauth unlock <player>` or `/syauth unlock-ip <ip>`.
 - Exponential Backoff: Lock durations escalate as `min(base * multiplier^lockCount, max-lock-seconds)`, capping repeat offenders up to `max-lock-seconds`.
 - Unusable IP Handling: When connecting from an unusable IP address (such as loopback or exempt IPs), the IP and NAME_IP scopes are skipped, and NAME_IP thresholds are applied to the player name alone.
 - Fail-Open Capacity Limit: Each scope map is capped at 100,000 entries in memory. If capacity is exhausted after purging expired records, new keys fail open (`check` returns `Allowed`) and a rate-limited warning is logged at most once per minute to safeguard server availability.

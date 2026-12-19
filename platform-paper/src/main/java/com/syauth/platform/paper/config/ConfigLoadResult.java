@@ -1,4 +1,4 @@
-package com.swiftlogin.platform.paper.config;
+package com.syauth.platform.paper.config;
 
 import java.util.Collections;
 import java.util.List;
@@ -8,14 +8,13 @@ public sealed interface ConfigLoadResult {
 
   boolean isValid();
 
-  Optional<SwiftLoginConfig> config();
+  Optional<SyAuthConfig> config();
 
   List<String> errors();
 
   List<String> warnings();
 
-  record Success(SwiftLoginConfig configValue, List<String> warningList)
-      implements ConfigLoadResult {
+  record Success(SyAuthConfig configValue, List<String> warningList) implements ConfigLoadResult {
     public Success {
       warningList = Collections.unmodifiableList(warningList);
     }
@@ -26,7 +25,7 @@ public sealed interface ConfigLoadResult {
     }
 
     @Override
-    public Optional<SwiftLoginConfig> config() {
+    public Optional<SyAuthConfig> config() {
       return Optional.of(configValue);
     }
 
@@ -53,7 +52,7 @@ public sealed interface ConfigLoadResult {
     }
 
     @Override
-    public Optional<SwiftLoginConfig> config() {
+    public Optional<SyAuthConfig> config() {
       return Optional.empty();
     }
 

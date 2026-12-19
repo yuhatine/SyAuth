@@ -1,6 +1,6 @@
-package com.swiftlogin.core.auth;
+package com.syauth.core.auth;
 
-import com.swiftlogin.core.account.NameNormalizer;
+import com.syauth.core.account.NameNormalizer;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;

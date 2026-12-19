@@ -1,4 +1,4 @@
-package com.swiftlogin.core.auth;
+package com.syauth.core.auth;
 
 /** Represents the authentication lifecycle state of a player connection. */
 public enum AuthState {

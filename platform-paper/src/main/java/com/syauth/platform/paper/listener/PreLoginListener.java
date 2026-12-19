@@ -1,14 +1,14 @@
-package com.swiftlogin.platform.paper.listener;
+package com.syauth.platform.paper.listener;
 
-import com.swiftlogin.core.account.AccountService;
-import com.swiftlogin.core.account.NameNormalizer;
-import com.swiftlogin.core.account.NameReservations;
-import com.swiftlogin.core.auth.LoginThrottle;
-import com.swiftlogin.core.net.IpPolicy;
-import com.swiftlogin.platform.paper.antibot.AntiBotService;
-import com.swiftlogin.platform.paper.auth.PreLoginCache;
-import com.swiftlogin.platform.paper.config.SwiftLoginConfig;
-import com.swiftlogin.platform.paper.message.MessageService;
+import com.syauth.core.account.AccountService;
+import com.syauth.core.account.NameNormalizer;
+import com.syauth.core.account.NameReservations;
+import com.syauth.core.auth.LoginThrottle;
+import com.syauth.core.net.IpPolicy;
+import com.syauth.platform.paper.antibot.AntiBotService;
+import com.syauth.platform.paper.auth.PreLoginCache;
+import com.syauth.platform.paper.config.SyAuthConfig;
+import com.syauth.platform.paper.message.MessageService;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
@@ -32,9 +32,9 @@ public final class PreLoginListener implements Listener {
   private final NameReservations nameReservations;
   private final PreLoginCache preLoginCache;
   private final MessageService messageService;
-  private final Supplier<SwiftLoginConfig> configSupplier;
+  private final Supplier<SyAuthConfig> configSupplier;
   private final LoginThrottle throttle;
-  private final com.swiftlogin.core.audit.AuditService auditService;
+  private final com.syauth.core.audit.AuditService auditService;
   private final Logger logger;
 
   public PreLoginListener(
@@ -42,7 +42,7 @@ public final class PreLoginListener implements Listener {
       NameReservations nameReservations,
       PreLoginCache preLoginCache,
       MessageService messageService,
-      Supplier<SwiftLoginConfig> configSupplier,
+      Supplier<SyAuthConfig> configSupplier,
       Logger logger) {
     this(
         accountService,
@@ -60,7 +60,7 @@ public final class PreLoginListener implements Listener {
       NameReservations nameReservations,
       PreLoginCache preLoginCache,
       MessageService messageService,
-      Supplier<SwiftLoginConfig> configSupplier,
+      Supplier<SyAuthConfig> configSupplier,
       LoginThrottle throttle,
       Logger logger) {
     this(
@@ -81,9 +81,9 @@ public final class PreLoginListener implements Listener {
       NameReservations nameReservations,
       PreLoginCache preLoginCache,
       MessageService messageService,
-      Supplier<SwiftLoginConfig> configSupplier,
+      Supplier<SyAuthConfig> configSupplier,
       LoginThrottle throttle,
-      com.swiftlogin.core.audit.AuditService auditService,
+      com.syauth.core.audit.AuditService auditService,
       Logger logger) {
     this(
         accountService,
@@ -102,9 +102,9 @@ public final class PreLoginListener implements Listener {
       NameReservations nameReservations,
       PreLoginCache preLoginCache,
       MessageService messageService,
-      Supplier<SwiftLoginConfig> configSupplier,
+      Supplier<SyAuthConfig> configSupplier,
       LoginThrottle throttle,
-      com.swiftlogin.core.audit.AuditService auditService,
+      com.syauth.core.audit.AuditService auditService,
       AntiBotService antiBotService,
       Logger logger) {
     this.accountService = Objects.requireNonNull(accountService, "accountService cannot be null");
@@ -126,15 +126,15 @@ public final class PreLoginListener implements Listener {
     }
 
     String name = event.getName();
-    SwiftLoginConfig config = configSupplier.get();
+    SyAuthConfig config = configSupplier.get();
     Pattern pattern = config.auth().compiledNamePattern();
     if (name == null || !pattern.matcher(name).matches()) {
       if (auditService != null) {
         String ip = event.getAddress() != null ? IpPolicy.exact(event.getAddress()) : null;
         auditService.record(
-            new com.swiftlogin.core.audit.AuditEvent(
+            new com.syauth.core.audit.AuditEvent(
                 0,
-                com.swiftlogin.core.audit.AuditType.PREJOIN_DENIED,
+                com.syauth.core.audit.AuditType.PREJOIN_DENIED,
                 NameNormalizer.toKey(name != null ? name : ""),
                 ip,
                 "invalid-name"));
@@ -152,9 +152,9 @@ public final class PreLoginListener implements Listener {
         if (auditService != null) {
           String ip = IpPolicy.exact(event.getAddress());
           auditService.record(
-              new com.swiftlogin.core.audit.AuditEvent(
+              new com.syauth.core.audit.AuditEvent(
                   0,
-                  com.swiftlogin.core.audit.AuditType.PREJOIN_DENIED,
+                  com.syauth.core.audit.AuditType.PREJOIN_DENIED,
                   NameNormalizer.toKey(name),
                   ip,
                   "ip-locked"));
@@ -170,8 +170,8 @@ public final class PreLoginListener implements Listener {
       if (auditService != null) {
         String ip = event.getAddress() != null ? IpPolicy.exact(event.getAddress()) : null;
         auditService.record(
-            new com.swiftlogin.core.audit.AuditEvent(
-                0, com.swiftlogin.core.audit.AuditType.PREJOIN_DENIED, key, ip, "duplicate"));
+            new com.syauth.core.audit.AuditEvent(
+                0, com.syauth.core.audit.AuditType.PREJOIN_DENIED, key, ip, "duplicate"));
       }
       event.disallow(
           AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
@@ -190,8 +190,8 @@ public final class PreLoginListener implements Listener {
       if (auditService != null) {
         String ip = event.getAddress() != null ? IpPolicy.exact(event.getAddress()) : null;
         auditService.record(
-            new com.swiftlogin.core.audit.AuditEvent(
-                0, com.swiftlogin.core.audit.AuditType.PREJOIN_DENIED, key, ip, "unavailable"));
+            new com.syauth.core.audit.AuditEvent(
+                0, com.syauth.core.audit.AuditType.PREJOIN_DENIED, key, ip, "unavailable"));
       }
       logger.warning("Failed to check registration for " + name + ": " + t.getClass().getName());
       event.disallow(
@@ -201,18 +201,18 @@ public final class PreLoginListener implements Listener {
 
     boolean challengeRequired = false;
     if (antiBotService != null) {
-      com.swiftlogin.core.antibot.RiskAssessment assessment =
+      com.syauth.core.antibot.RiskAssessment assessment =
           antiBotService.evaluatePreLogin(name, event.getAddress(), registered, lastIp);
-      SwiftLoginConfig currentConfig = configSupplier.get();
-      com.swiftlogin.core.antibot.AntiBotAction action =
-          com.swiftlogin.core.antibot.AntiBotAction.decide(
+      SyAuthConfig currentConfig = configSupplier.get();
+      com.syauth.core.antibot.AntiBotAction action =
+          com.syauth.core.antibot.AntiBotAction.decide(
               currentConfig.antiBot().mode(), assessment.decision(), false);
-      if (action == com.swiftlogin.core.antibot.AntiBotAction.DENY) {
+      if (action == com.syauth.core.antibot.AntiBotAction.DENY) {
         if (auditService != null) {
           String ipStr = event.getAddress() != null ? IpPolicy.exact(event.getAddress()) : null;
           String signalsStr =
               assessment.signals().stream()
-                  .map(com.swiftlogin.core.antibot.Signal::code)
+                  .map(com.syauth.core.antibot.Signal::code)
                   .collect(java.util.stream.Collectors.joining(","));
           String detail =
               String.format(
@@ -221,13 +221,13 @@ public final class PreLoginListener implements Listener {
                   assessment.score(),
                   signalsStr.isEmpty() ? "none" : signalsStr);
           auditService.record(
-              new com.swiftlogin.core.audit.AuditEvent(
-                  0, com.swiftlogin.core.audit.AuditType.ANTIBOT_DENIED, key, ipStr, detail));
+              new com.syauth.core.audit.AuditEvent(
+                  0, com.syauth.core.audit.AuditType.ANTIBOT_DENIED, key, ipStr, detail));
         }
         event.disallow(
             AsyncPlayerPreLoginEvent.Result.KICK_OTHER, messageService.render("antibot.denied"));
         return;
-      } else if (action == com.swiftlogin.core.antibot.AntiBotAction.START_CHALLENGE) {
+      } else if (action == com.syauth.core.antibot.AntiBotAction.START_CHALLENGE) {
         challengeRequired = true;
       }
     }

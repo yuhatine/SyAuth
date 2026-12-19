@@ -1,51 +1,51 @@
-package com.swiftlogin.platform.paper;
+package com.syauth.platform.paper;
 
-import com.swiftlogin.api.SwiftLoginApi;
-import com.swiftlogin.api.SwiftLoginProvider;
-import com.swiftlogin.core.account.AccountService;
-import com.swiftlogin.core.account.NameReservations;
-import com.swiftlogin.core.account.NameValidator;
-import com.swiftlogin.core.account.PasswordBlacklist;
-import com.swiftlogin.core.account.PasswordPolicy;
-import com.swiftlogin.core.antibot.AssessmentStore;
-import com.swiftlogin.core.antibot.ChallengeHistory;
-import com.swiftlogin.core.antibot.JoinRateTracker;
-import com.swiftlogin.core.antibot.NameSeriesTracker;
-import com.swiftlogin.core.audit.AuditService;
-import com.swiftlogin.core.auth.AuthStateRegistry;
-import com.swiftlogin.core.auth.SessionStore;
-import com.swiftlogin.core.crypto.Argon2idHasher;
-import com.swiftlogin.core.crypto.HashParams;
-import com.swiftlogin.core.crypto.HashService;
-import com.swiftlogin.core.net.IpListLoader;
-import com.swiftlogin.core.storage.SqliteAccountRepository;
-import com.swiftlogin.core.storage.StorageExecutor;
-import com.swiftlogin.platform.paper.antibot.AntiBotService;
-import com.swiftlogin.platform.paper.api.SwiftLoginApiImpl;
-import com.swiftlogin.platform.paper.auth.FailedAttemptTracker;
-import com.swiftlogin.platform.paper.auth.PlayerAuthCoordinator;
-import com.swiftlogin.platform.paper.auth.PreLoginCache;
-import com.swiftlogin.platform.paper.command.AdminCommand;
-import com.swiftlogin.platform.paper.command.CaptchaCommand;
-import com.swiftlogin.platform.paper.command.ChangePasswordCommand;
-import com.swiftlogin.platform.paper.command.LoginCommand;
-import com.swiftlogin.platform.paper.command.LogoutCommand;
-import com.swiftlogin.platform.paper.command.RegisterCommand;
-import com.swiftlogin.platform.paper.command.UnregisterCommand;
-import com.swiftlogin.platform.paper.config.ConfigLoadResult;
-import com.swiftlogin.platform.paper.config.ConfigLoader;
-import com.swiftlogin.platform.paper.config.SwiftLoginConfig;
-import com.swiftlogin.platform.paper.guard.FailClosedGuard;
-import com.swiftlogin.platform.paper.guard.RuntimeRequirements;
-import com.swiftlogin.platform.paper.listener.CommandGate;
-import com.swiftlogin.platform.paper.listener.JoinQuitListener;
-import com.swiftlogin.platform.paper.listener.PreLoginListener;
-import com.swiftlogin.platform.paper.listener.RestrictionListener;
-import com.swiftlogin.platform.paper.logging.CommandLogFilter;
-import com.swiftlogin.platform.paper.message.MessageCatalog;
-import com.swiftlogin.platform.paper.message.MessageService;
-import com.swiftlogin.platform.paper.scheduler.BukkitSchedulerAdapter;
-import com.swiftlogin.platform.paper.scheduler.SchedulerAdapter;
+import com.syauth.api.SyAuthApi;
+import com.syauth.api.SyAuthProvider;
+import com.syauth.core.account.AccountService;
+import com.syauth.core.account.NameReservations;
+import com.syauth.core.account.NameValidator;
+import com.syauth.core.account.PasswordBlacklist;
+import com.syauth.core.account.PasswordPolicy;
+import com.syauth.core.antibot.AssessmentStore;
+import com.syauth.core.antibot.ChallengeHistory;
+import com.syauth.core.antibot.JoinRateTracker;
+import com.syauth.core.antibot.NameSeriesTracker;
+import com.syauth.core.audit.AuditService;
+import com.syauth.core.auth.AuthStateRegistry;
+import com.syauth.core.auth.SessionStore;
+import com.syauth.core.crypto.Argon2idHasher;
+import com.syauth.core.crypto.HashParams;
+import com.syauth.core.crypto.HashService;
+import com.syauth.core.net.IpListLoader;
+import com.syauth.core.storage.SqliteAccountRepository;
+import com.syauth.core.storage.StorageExecutor;
+import com.syauth.platform.paper.antibot.AntiBotService;
+import com.syauth.platform.paper.api.SyAuthApiImpl;
+import com.syauth.platform.paper.auth.FailedAttemptTracker;
+import com.syauth.platform.paper.auth.PlayerAuthCoordinator;
+import com.syauth.platform.paper.auth.PreLoginCache;
+import com.syauth.platform.paper.command.AdminCommand;
+import com.syauth.platform.paper.command.CaptchaCommand;
+import com.syauth.platform.paper.command.ChangePasswordCommand;
+import com.syauth.platform.paper.command.LoginCommand;
+import com.syauth.platform.paper.command.LogoutCommand;
+import com.syauth.platform.paper.command.RegisterCommand;
+import com.syauth.platform.paper.command.UnregisterCommand;
+import com.syauth.platform.paper.config.ConfigLoadResult;
+import com.syauth.platform.paper.config.ConfigLoader;
+import com.syauth.platform.paper.config.SyAuthConfig;
+import com.syauth.platform.paper.guard.FailClosedGuard;
+import com.syauth.platform.paper.guard.RuntimeRequirements;
+import com.syauth.platform.paper.listener.CommandGate;
+import com.syauth.platform.paper.listener.JoinQuitListener;
+import com.syauth.platform.paper.listener.PreLoginListener;
+import com.syauth.platform.paper.listener.RestrictionListener;
+import com.syauth.platform.paper.logging.CommandLogFilter;
+import com.syauth.platform.paper.message.MessageCatalog;
+import com.syauth.platform.paper.message.MessageService;
+import com.syauth.platform.paper.scheduler.BukkitSchedulerAdapter;
+import com.syauth.platform.paper.scheduler.SchedulerAdapter;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -65,12 +65,12 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
-public final class SwiftLoginPlugin extends JavaPlugin {
+public final class SyAuthPlugin extends JavaPlugin {
 
-  private SwiftLoginApi api;
+  private SyAuthApi api;
 
   private SchedulerAdapter schedulerAdapter;
-  private SwiftLoginConfig config;
+  private SyAuthConfig config;
   private ConfigLoadResult configLoadResult;
   private MessageCatalog messageCatalog;
   private MessageService messageService;
@@ -100,7 +100,7 @@ public final class SwiftLoginPlugin extends JavaPlugin {
     if (!serverInfo.paper()) {
       getLogger()
           .severe(
-              "SwiftLogin requires a Paper server (or Paper fork). Spigot and CraftBukkit are not supported. Disabling plugin.");
+              "SyAuth requires a Paper server (or Paper fork). Spigot and CraftBukkit are not supported. Disabling plugin.");
       getServer().getPluginManager().disablePlugin(this);
       return;
     }
@@ -369,8 +369,8 @@ public final class SwiftLoginPlugin extends JavaPlugin {
               () -> this.config,
               this::reloadConfiguration,
               antiBotService);
-      getCommand("swiftlogin").setExecutor(adminCmd);
-      getCommand("swiftlogin").setTabCompleter(adminCmd);
+      getCommand("syauth").setExecutor(adminCmd);
+      getCommand("syauth").setTabCompleter(adminCmd);
 
       // Periodic expired challenge sweep on main thread (every 1 second)
       schedulerAdapter.runSyncTimer(
@@ -403,11 +403,9 @@ public final class SwiftLoginPlugin extends JavaPlugin {
           () -> auditService.purgeOldLogs(config.audit().retentionDays()), 200L, oneDayTicks);
 
       // Register public API
-      this.api = new SwiftLoginApiImpl(authStateRegistry, accountService);
-      SwiftLoginProvider.register(api);
-      getServer()
-          .getServicesManager()
-          .register(SwiftLoginApi.class, api, this, ServicePriority.Normal);
+      this.api = new SyAuthApiImpl(authStateRegistry, accountService);
+      SyAuthProvider.register(api);
+      getServer().getServicesManager().register(SyAuthApi.class, api, this, ServicePriority.Normal);
 
       // Kick any players already online (e.g. after /reload or plugin manager)
       int onlineCount = getServer().getOnlinePlayers().size();
@@ -422,7 +420,7 @@ public final class SwiftLoginPlugin extends JavaPlugin {
       // Startup complete
       getLogger()
           .info(
-              "SwiftLogin "
+              "SyAuth "
                   + getDescription().getVersion()
                   + " enabled on "
                   + Bukkit.getVersion()
@@ -430,15 +428,14 @@ public final class SwiftLoginPlugin extends JavaPlugin {
                   + serverInfo.javaFeatureVersion());
 
     } catch (Throwable t) {
-      getLogger()
-          .log(Level.SEVERE, "Failed to initialize SwiftLogin. Entering fail-closed mode.", t);
+      getLogger().log(Level.SEVERE, "Failed to initialize SyAuth. Entering fail-closed mode.", t);
       installFailClosedGuard("Unexpected initialization failure: " + t.getMessage());
     }
   }
 
   @Override
   public void onDisable() {
-    SwiftLoginProvider.unregister();
+    SyAuthProvider.unregister();
     try {
       getServer().getServicesManager().unregisterAll(this);
     } catch (Throwable ignored) {
@@ -487,8 +484,8 @@ public final class SwiftLoginPlugin extends JavaPlugin {
       return;
     }
 
-    SwiftLoginConfig previousConfig = this.config;
-    SwiftLoginConfig newConfig = loadResult.config().orElse(null);
+    SyAuthConfig previousConfig = this.config;
+    SyAuthConfig newConfig = loadResult.config().orElse(null);
     if (newConfig == null) {
       sender.sendMessage("§cFailed to load configuration.");
       return;
@@ -554,13 +551,13 @@ public final class SwiftLoginPlugin extends JavaPlugin {
       return;
     }
     guardInstalled = true;
-    SwiftLoginProvider.unregister();
+    SyAuthProvider.unregister();
     try {
       getServer().getServicesManager().unregisterAll(this);
     } catch (Throwable ignored) {
     }
     getLogger()
-        .severe("SwiftLogin is operating in FAIL-CLOSED guard mode. All logins will be refused.");
+        .severe("SyAuth is operating in FAIL-CLOSED guard mode. All logins will be refused.");
     getLogger().severe("Guard reason: " + reason);
 
     FailClosedGuard guard = new FailClosedGuard(messageService);
@@ -626,7 +623,7 @@ public final class SwiftLoginPlugin extends JavaPlugin {
     return schedulerAdapter;
   }
 
-  public SwiftLoginConfig getConfiguration() {
+  public SyAuthConfig getConfiguration() {
     return config;
   }
 
@@ -702,7 +699,7 @@ public final class SwiftLoginPlugin extends JavaPlugin {
     return commandLogFilter;
   }
 
-  public SwiftLoginApi getApi() {
+  public SyAuthApi getApi() {
     return api;
   }
 

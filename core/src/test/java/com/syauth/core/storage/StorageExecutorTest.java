@@ -1,10 +1,10 @@
-package com.swiftlogin.core.storage;
+package com.syauth.core.storage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.swiftlogin.core.account.NewAccount;
+import com.syauth.core.account.NewAccount;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,7 +34,7 @@ class StorageExecutorTest {
               })
           .get();
 
-      assertEquals("swiftlogin-storage", threadName.get());
+      assertEquals("syauth-storage", threadName.get());
       assertTrue(isDaemon.get());
     }
   }

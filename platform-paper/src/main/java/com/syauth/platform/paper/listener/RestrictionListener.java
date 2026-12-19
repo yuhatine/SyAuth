@@ -1,11 +1,11 @@
-package com.swiftlogin.platform.paper.listener;
+package com.syauth.platform.paper.listener;
 
-import com.swiftlogin.core.account.NameNormalizer;
-import com.swiftlogin.core.auth.AuthState;
-import com.swiftlogin.core.auth.AuthStateRegistry;
-import com.swiftlogin.platform.paper.antibot.AntiBotService;
-import com.swiftlogin.platform.paper.message.MessageService;
-import com.swiftlogin.platform.paper.scheduler.SchedulerAdapter;
+import com.syauth.core.account.NameNormalizer;
+import com.syauth.core.auth.AuthState;
+import com.syauth.core.auth.AuthStateRegistry;
+import com.syauth.platform.paper.antibot.AntiBotService;
+import com.syauth.platform.paper.message.MessageService;
+import com.syauth.platform.paper.scheduler.SchedulerAdapter;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import java.time.Clock;
 import java.util.Objects;

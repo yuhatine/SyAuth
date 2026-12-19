@@ -1,4 +1,4 @@
-package com.swiftlogin.platform.paper.message;
+package com.syauth.platform.paper.message;
 
 import java.util.Collections;
 import java.util.Map;

@@ -1,6 +1,6 @@
 # Compatibility Matrix
 
-This document tracks tested and verified Paper runtime versions for SwiftLogin.
+This document tracks tested and verified Paper runtime versions for SyAuth.
 
 | Paper version | Java | Result | Date | Notes |
 | --- | --- | --- | --- | --- |
@@ -20,11 +20,11 @@ The owner should verify the runtime behavior with an actual Minecraft client usi
 
 2. **Fail-closed guard verification**:
    - Stop the server.
-   - Edit `plugins/SwiftLogin/config.yml` (or the server's working directory config) to introduce an invalid value: `hashing.memory-kib: 1`.
+   - Edit `plugins/SyAuth/config.yml` (or the server's working directory config) to introduce an invalid value: `hashing.memory-kib: 1`.
    - Start the server.
    - Confirm in the server log:
      - The configuration validation error is reported at SEVERE: `hashing.memory-kib: must be at least 8192`.
-     - The log indicates fail-closed mode: `SwiftLogin is operating in FAIL-CLOSED guard mode. All logins will be refused.`
+     - The log indicates fail-closed mode: `SyAuth is operating in FAIL-CLOSED guard mode. All logins will be refused.`
    - Attempt to connect with a Minecraft client and confirm the connection is refused with the generic message: `Authentication service is currently unavailable. Please try again later.`.
 
 3. **Restoration**:

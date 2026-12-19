@@ -1,4 +1,4 @@
-package com.swiftlogin.api.event;
+package com.syauth.api.event;
 
 import java.util.Objects;
 import org.bukkit.entity.Player;

@@ -1,4 +1,4 @@
-package com.swiftlogin.core.account;
+package com.syauth.core.account;
 
 /**
  * Immutable account record representing a registered player.

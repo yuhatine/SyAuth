@@ -1,4 +1,4 @@
-package com.swiftlogin.core.crypto;
+package com.syauth.core.crypto;
 
 /**
  * Decoded Argon2id hash containing its parameters, salt, and raw hash bytes.

@@ -1,21 +1,21 @@
-package com.swiftlogin.platform.paper.auth;
+package com.syauth.platform.paper.auth;
 
-import com.swiftlogin.api.event.AuthMethod;
-import com.swiftlogin.api.event.PlayerAuthenticatedEvent;
-import com.swiftlogin.core.account.NameNormalizer;
-import com.swiftlogin.core.account.NameReservations;
-import com.swiftlogin.core.audit.AuditEvent;
-import com.swiftlogin.core.audit.AuditService;
-import com.swiftlogin.core.audit.AuditType;
-import com.swiftlogin.core.auth.AuthState;
-import com.swiftlogin.core.auth.AuthStateRegistry;
-import com.swiftlogin.core.auth.LoginThrottle;
-import com.swiftlogin.core.auth.SessionStore;
-import com.swiftlogin.core.net.IpPolicy;
-import com.swiftlogin.platform.paper.config.SwiftLoginConfig;
-import com.swiftlogin.platform.paper.message.MessageService;
-import com.swiftlogin.platform.paper.scheduler.SchedulerAdapter;
-import com.swiftlogin.platform.paper.scheduler.Task;
+import com.syauth.api.event.AuthMethod;
+import com.syauth.api.event.PlayerAuthenticatedEvent;
+import com.syauth.core.account.NameNormalizer;
+import com.syauth.core.account.NameReservations;
+import com.syauth.core.audit.AuditEvent;
+import com.syauth.core.audit.AuditService;
+import com.syauth.core.audit.AuditType;
+import com.syauth.core.auth.AuthState;
+import com.syauth.core.auth.AuthStateRegistry;
+import com.syauth.core.auth.LoginThrottle;
+import com.syauth.core.auth.SessionStore;
+import com.syauth.core.net.IpPolicy;
+import com.syauth.platform.paper.config.SyAuthConfig;
+import com.syauth.platform.paper.message.MessageService;
+import com.syauth.platform.paper.scheduler.SchedulerAdapter;
+import com.syauth.platform.paper.scheduler.Task;
 import java.net.InetSocketAddress;
 import java.time.Clock;
 import java.time.Duration;
@@ -41,7 +41,7 @@ public final class PlayerAuthCoordinator {
   private final FailedAttemptTracker failedAttempts;
   private final SchedulerAdapter schedulerAdapter;
   private final MessageService messageService;
-  private final Supplier<SwiftLoginConfig> configSupplier;
+  private final Supplier<SyAuthConfig> configSupplier;
   private final Clock clock;
   private final Function<UUID, Player> playerLookup;
   private final Consumer<PlayerAuthenticatedEvent> eventDispatcher;
@@ -80,7 +80,7 @@ public final class PlayerAuthCoordinator {
       FailedAttemptTracker failedAttempts,
       SchedulerAdapter schedulerAdapter,
       MessageService messageService,
-      Supplier<SwiftLoginConfig> configSupplier,
+      Supplier<SyAuthConfig> configSupplier,
       Clock clock) {
     this(
         authStateRegistry,
@@ -99,7 +99,7 @@ public final class PlayerAuthCoordinator {
       FailedAttemptTracker failedAttempts,
       SchedulerAdapter schedulerAdapter,
       MessageService messageService,
-      Supplier<SwiftLoginConfig> configSupplier,
+      Supplier<SyAuthConfig> configSupplier,
       Clock clock,
       SessionStore sessionStore) {
     this(
@@ -126,7 +126,7 @@ public final class PlayerAuthCoordinator {
       FailedAttemptTracker failedAttempts,
       SchedulerAdapter schedulerAdapter,
       MessageService messageService,
-      Supplier<SwiftLoginConfig> configSupplier,
+      Supplier<SyAuthConfig> configSupplier,
       Clock clock,
       Function<UUID, Player> playerLookup) {
     this(
@@ -153,7 +153,7 @@ public final class PlayerAuthCoordinator {
       FailedAttemptTracker failedAttempts,
       SchedulerAdapter schedulerAdapter,
       MessageService messageService,
-      Supplier<SwiftLoginConfig> configSupplier,
+      Supplier<SyAuthConfig> configSupplier,
       Clock clock,
       Function<UUID, Player> playerLookup,
       Consumer<PlayerAuthenticatedEvent> eventDispatcher) {
@@ -176,7 +176,7 @@ public final class PlayerAuthCoordinator {
       FailedAttemptTracker failedAttempts,
       SchedulerAdapter schedulerAdapter,
       MessageService messageService,
-      Supplier<SwiftLoginConfig> configSupplier,
+      Supplier<SyAuthConfig> configSupplier,
       Clock clock,
       SessionStore sessionStore,
       Function<UUID, Player> playerLookup,
@@ -201,7 +201,7 @@ public final class PlayerAuthCoordinator {
       FailedAttemptTracker failedAttempts,
       SchedulerAdapter schedulerAdapter,
       MessageService messageService,
-      Supplier<SwiftLoginConfig> configSupplier,
+      Supplier<SyAuthConfig> configSupplier,
       Clock clock,
       SessionStore sessionStore,
       LoginThrottle throttle,
@@ -228,7 +228,7 @@ public final class PlayerAuthCoordinator {
       FailedAttemptTracker failedAttempts,
       SchedulerAdapter schedulerAdapter,
       MessageService messageService,
-      Supplier<SwiftLoginConfig> configSupplier,
+      Supplier<SyAuthConfig> configSupplier,
       Clock clock,
       SessionStore sessionStore,
       LoginThrottle throttle,
@@ -445,7 +445,7 @@ public final class PlayerAuthCoordinator {
     if (player != null) {
       String key = NameNormalizer.toKey(player.getName());
       boolean wasAuthenticated = authStateRegistry.isAuthenticated(key);
-      SwiftLoginConfig config = configSupplier.get();
+      SyAuthConfig config = configSupplier.get();
       if (wasAuthenticated && config != null && config.session().enabled()) {
         InetSocketAddress addr = player.getAddress();
         if (addr != null && addr.getAddress() != null) {
@@ -472,7 +472,7 @@ public final class PlayerAuthCoordinator {
    * @return true if session was restored and player was authenticated
    */
   public boolean tryRestoreSession(Player player) {
-    SwiftLoginConfig config = configSupplier.get();
+    SyAuthConfig config = configSupplier.get();
     if (config == null || !config.session().enabled()) {
       return false;
     }
@@ -538,7 +538,7 @@ public final class PlayerAuthCoordinator {
     if (player == null) {
       return Optional.empty();
     }
-    SwiftLoginConfig config = configSupplier.get();
+    SyAuthConfig config = configSupplier.get();
     if (config == null) {
       return Optional.empty();
     }
@@ -554,7 +554,7 @@ public final class PlayerAuthCoordinator {
   /** Periodic check executed every 20 ticks to send reminder prompts and kick timed-out players. */
   public void auditPendingSessions() {
     Instant now = clock.instant();
-    SwiftLoginConfig config = configSupplier.get();
+    SyAuthConfig config = configSupplier.get();
     long timeoutSeconds = config.auth().loginTimeoutSeconds();
     long reminderSeconds = config.auth().reminderIntervalSeconds();
 

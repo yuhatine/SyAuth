@@ -14,12 +14,12 @@ dependencies {
 
 tasks.processResources {
     val props = mapOf(
-        "name" to "SwiftLogin",
-        "main" to "com.swiftlogin.platform.paper.SwiftLoginPlugin",
+        "name" to "SyAuth",
+        "main" to "com.syauth.platform.paper.SyAuthPlugin",
         "version" to project.version.toString(),
         "apiVersion" to "1.18",
-        "authors" to "SwiftLogin",
-        "description" to "SwiftLogin authentication and anti-bot plugin for Paper servers."
+        "authors" to "SyAuth",
+        "description" to "SyAuth authentication and anti-bot plugin for Paper servers."
     )
     inputs.properties(props)
     filteringCharset = "UTF-8"
@@ -33,12 +33,12 @@ tasks.processResources {
 
 
 tasks.shadowJar {
-    archiveBaseName.set("SwiftLogin")
+    archiveBaseName.set("SyAuth")
     archiveClassifier.set("")
     archiveVersion.set(project.version.toString())
     destinationDirectory.set(layout.buildDirectory.dir("libs"))
 
-    relocate("org.bouncycastle", "com.swiftlogin.libs.bouncycastle")
+    relocate("org.bouncycastle", "com.syauth.libs.bouncycastle")
     exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
     minimize()
 }

@@ -1,11 +1,11 @@
-package com.swiftlogin.platform.paper.command;
+package com.syauth.platform.paper.command;
 
-import com.swiftlogin.core.account.NameNormalizer;
-import com.swiftlogin.core.audit.AuditType;
-import com.swiftlogin.core.auth.AuthStateRegistry;
-import com.swiftlogin.core.net.IpPolicy;
-import com.swiftlogin.platform.paper.auth.PlayerAuthCoordinator;
-import com.swiftlogin.platform.paper.message.MessageService;
+import com.syauth.core.account.NameNormalizer;
+import com.syauth.core.audit.AuditType;
+import com.syauth.core.auth.AuthStateRegistry;
+import com.syauth.core.net.IpPolicy;
+import com.syauth.platform.paper.auth.PlayerAuthCoordinator;
+import com.syauth.platform.paper.message.MessageService;
 import java.net.InetSocketAddress;
 import java.util.Collections;
 import java.util.List;

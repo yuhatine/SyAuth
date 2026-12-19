@@ -1,4 +1,4 @@
-package com.swiftlogin.core.account;
+package com.syauth.core.account;
 
 /** Result outcome for an account registration request. */
 public sealed interface RegisterResult {

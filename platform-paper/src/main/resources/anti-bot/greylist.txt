@@ -1,4 +1,4 @@
-# SwiftLogin Anti-Bot IP Greylist
+# SyAuth Anti-Bot IP Greylist
 # Connections from matching IPs receive additional risk points (+25).
 # Use IPv4/IPv6 CIDR ranges or bare IP addresses.
 # Prefix limits: IPv4 /8 to /32, IPv6 /16 to /128.

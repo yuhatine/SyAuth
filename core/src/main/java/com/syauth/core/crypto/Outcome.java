@@ -1,4 +1,4 @@
-package com.swiftlogin.core.crypto;
+package com.syauth.core.crypto;
 
 /**
  * Result of an asynchronous hashing or verification operation.

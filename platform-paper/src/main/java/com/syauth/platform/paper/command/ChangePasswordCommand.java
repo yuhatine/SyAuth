@@ -1,18 +1,18 @@
-package com.swiftlogin.platform.paper.command;
+package com.syauth.platform.paper.command;
 
-import com.swiftlogin.core.account.AccountService;
-import com.swiftlogin.core.account.ChangeResult;
-import com.swiftlogin.core.account.NameNormalizer;
-import com.swiftlogin.core.account.PasswordIssue;
-import com.swiftlogin.core.audit.AuditType;
-import com.swiftlogin.core.auth.AuthStateRegistry;
-import com.swiftlogin.core.auth.LoginThrottle;
-import com.swiftlogin.core.net.IpPolicy;
-import com.swiftlogin.core.util.DurationFormat;
-import com.swiftlogin.platform.paper.auth.PlayerAuthCoordinator;
-import com.swiftlogin.platform.paper.config.SwiftLoginConfig;
-import com.swiftlogin.platform.paper.message.MessageService;
-import com.swiftlogin.platform.paper.scheduler.SchedulerAdapter;
+import com.syauth.core.account.AccountService;
+import com.syauth.core.account.ChangeResult;
+import com.syauth.core.account.NameNormalizer;
+import com.syauth.core.account.PasswordIssue;
+import com.syauth.core.audit.AuditType;
+import com.syauth.core.auth.AuthStateRegistry;
+import com.syauth.core.auth.LoginThrottle;
+import com.syauth.core.net.IpPolicy;
+import com.syauth.core.util.DurationFormat;
+import com.syauth.platform.paper.auth.PlayerAuthCoordinator;
+import com.syauth.platform.paper.config.SyAuthConfig;
+import com.syauth.platform.paper.message.MessageService;
+import com.syauth.platform.paper.scheduler.SchedulerAdapter;
 import java.net.InetSocketAddress;
 import java.util.Collections;
 import java.util.List;
@@ -33,7 +33,7 @@ public final class ChangePasswordCommand implements CommandExecutor, TabComplete
   private final PlayerAuthCoordinator coordinator;
   private final SchedulerAdapter schedulerAdapter;
   private final MessageService messageService;
-  private final Supplier<SwiftLoginConfig> configSupplier;
+  private final Supplier<SyAuthConfig> configSupplier;
 
   public ChangePasswordCommand(
       AccountService accountService,
@@ -41,7 +41,7 @@ public final class ChangePasswordCommand implements CommandExecutor, TabComplete
       PlayerAuthCoordinator coordinator,
       SchedulerAdapter schedulerAdapter,
       MessageService messageService,
-      Supplier<SwiftLoginConfig> configSupplier) {
+      Supplier<SyAuthConfig> configSupplier) {
     this.accountService = Objects.requireNonNull(accountService, "accountService cannot be null");
     this.authStateRegistry =
         Objects.requireNonNull(authStateRegistry, "authStateRegistry cannot be null");
@@ -122,7 +122,7 @@ public final class ChangePasswordCommand implements CommandExecutor, TabComplete
   }
 
   private void sendPasswordIssue(Player player, PasswordIssue issue) {
-    SwiftLoginConfig config = configSupplier.get();
+    SyAuthConfig config = configSupplier.get();
     switch (issue) {
       case TOO_SHORT ->
           messageService.send(

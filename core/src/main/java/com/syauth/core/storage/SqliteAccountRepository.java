@@ -1,9 +1,9 @@
-package com.swiftlogin.core.storage;
+package com.syauth.core.storage;
 
-import com.swiftlogin.core.account.Account;
-import com.swiftlogin.core.account.NewAccount;
-import com.swiftlogin.core.audit.AuditEvent;
-import com.swiftlogin.core.audit.AuditType;
+import com.syauth.core.account.Account;
+import com.syauth.core.account.NewAccount;
+import com.syauth.core.audit.AuditEvent;
+import com.syauth.core.audit.AuditType;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

@@ -1,6 +1,6 @@
-# SwiftLogin Manual Verification Test Suite
+# SyAuth Manual Verification Test Suite
 
-This document provides a manual test checklist for verifying SwiftLogin with real Minecraft clients on Paper servers (1.18.2, 1.21.11, and 26.x).
+This document provides a manual test checklist for verifying SyAuth with real Minecraft clients on Paper servers (1.18.2, 1.21.11, and 26.x).
 
 ---
 
@@ -17,11 +17,11 @@ This document provides a manual test checklist for verifying SwiftLogin with rea
 
 ### 1. Registration Flow & Validation
 - [ ] **1.1 Register without Confirmation (when disabled)**
-  - *Setup*: Set `auth.require-password-confirmation: false` and run `/swiftlogin reload`.
+  - *Setup*: Set `auth.require-password-confirmation: false` and run `/syauth reload`.
   - *Steps*: Join as a new player `PlayerOne`. Execute `/register MyPassword123`.
   - *Expected*: Registration succeeds; player transitions to authenticated state and can move/chat freely.
 - [ ] **1.2 Register with Confirmation (when enabled)**
-  - *Setup*: Set `auth.require-password-confirmation: true` and run `/swiftlogin reload`.
+  - *Setup*: Set `auth.require-password-confirmation: true` and run `/syauth reload`.
   - *Steps*: Join as a new player `PlayerTwo`. Execute `/register MyPassword123 MyPassword123`.
   - *Expected*: Success message displayed; player is authenticated.
 - [ ] **1.3 Register Password Mismatch**
@@ -99,7 +99,7 @@ This document provides a manual test checklist for verifying SwiftLogin with rea
     - `/register SecretP@ss123 SecretP@ss123`
     - `/login SecretP@ss123`
     - `/changepassword SecretP@ss123 NewSecret456`
-    - `/swiftlogin changepassword PlayerOne AdminAssigned999`
+    - `/syauth changepassword PlayerOne AdminAssigned999`
     - `/slogin changepassword PlayerOne AdminAssigned999`
     - `/unregister NewSecret456`
   - *Expected*: Inspect server console and `logs/latest.log`. None of the passwords appear anywhere in the logs. Command log filter silences vanilla `issued server command` lines for sensitive authentication commands.
@@ -118,7 +118,7 @@ This document provides a manual test checklist for verifying SwiftLogin with rea
 
 ### 10. Fail-Closed Resilience (Storage & Config Outages)
 - [ ] **10.1 Database Access Failure**
-  - *Steps*: Stop server. Mark `plugins/SwiftLogin/accounts.db` as read-only (`attrib +r accounts.db` or file permissions). Start server and attempt to join.
+  - *Steps*: Stop server. Mark `plugins/SyAuth/accounts.db` as read-only (`attrib +r accounts.db` or file permissions). Start server and attempt to join.
   - *Expected*: Pre-login lookup or connection fails closed; player is disconnected with `error.unavailable`. No exception spam in console. Restore permissions afterwards.
 - [ ] **10.2 Broken Configuration**
   - *Steps*: Edit `config.yml` with invalid values (e.g. `auth.login-timeout-seconds: 999999`). Restart server.
@@ -142,7 +142,7 @@ This document provides a manual test checklist for verifying SwiftLogin with rea
 
 ### 13. Public API Integration
 - [ ] **13.1 Third-Party Plugin Query**
-  - *Steps*: Call `SwiftLoginProvider.get().isAuthenticated(player)` or `Bukkit.getServicesManager().load(SwiftLoginApi.class).isAuthenticated(player)` from another plugin before and after `/login`.
+  - *Steps*: Call `SyAuthProvider.get().isAuthenticated(player)` or `Bukkit.getServicesManager().load(SyAuthApi.class).isAuthenticated(player)` from another plugin before and after `/login`.
   - *Expected*: Returns `false` before authentication and `true` immediately after. `PlayerAuthenticatedEvent` is caught by registered listeners with the expected `AuthMethod`.
 
 ---
@@ -151,7 +151,7 @@ This document provides a manual test checklist for verifying SwiftLogin with rea
 
 ### 14. IP Policy and Auto-Login Sessions (Task 2.1)
 - [ ] **14.1 Reconnect Inside Session Window (LAN Address)**
-  - *Setup*: Enable sessions in `config.yml` (`session.enabled: true`, `session.timeout-minutes: 5`) and reload with `/swiftlogin reload`. Note: Test connections MUST be made via the server machine's LAN address (e.g. `192.168.x.x`), because loopback (`127.0.0.1` / `localhost`) is treated as unusable by default and will not create sessions.
+  - *Setup*: Enable sessions in `config.yml` (`session.enabled: true`, `session.timeout-minutes: 5`) and reload with `/syauth reload`. Note: Test connections MUST be made via the server machine's LAN address (e.g. `192.168.x.x`), because loopback (`127.0.0.1` / `localhost`) is treated as unusable by default and will not create sessions.
   - *Steps*: Connect via LAN address as registered player `Steve`, log in with `/login <password>`, then disconnect. Reconnect within 5 minutes.
   - *Expected*: No login prompt is shown. `session.restored` message ("Welcome back! Session restored automatically.") is displayed. Player is authenticated immediately with `AuthMethod.SESSION`.
 - [ ] **14.2 Reconnect After Session Window Expired**
@@ -176,10 +176,10 @@ This document provides a manual test checklist for verifying SwiftLogin with rea
   - *Steps*: Attempt `/login wrongpassword` 5 times in succession.
   - *Expected*: After 5 failed attempts, client is kicked (Stage 1 connection limit). Upon reconnecting and typing `/login wrongpassword` (or `/changepassword`), the response is `auth.locked` ("Too many failed login attempts. Try again in {time}."). No database access or argon2id hashing occurs on locked attempts (no server CPU spikes). After the lock expires (e.g. 60s), login is allowed again.
 - [ ] **15.2 Admin Unlock Command**
-  - *Steps*: While player `Steve` is locked out, run console or admin command `/swiftlogin unlock Steve`.
+  - *Steps*: While player `Steve` is locked out, run console or admin command `/syauth unlock Steve`.
   - *Expected*: Admin sees confirmation `admin.unlock-success`. Player `Steve` can immediately attempt `/login` without receiving the lock message.
 - [ ] **15.3 Admin Unlock IP Command**
-  - *Steps*: While an IP is locked out, run `/swiftlogin unlock-ip <ip>` (e.g. `192.168.1.50`).
+  - *Steps*: While an IP is locked out, run `/syauth unlock-ip <ip>` (e.g. `192.168.1.50`).
   - *Expected*: Admin sees confirmation `admin.unlock-ip-success`. Any players locked under that IP key are immediately unlocked. If an invalid IP string is provided, `admin.invalid-ip` is displayed without any exception in console.
 - [ ] **15.4 Cross-IP Lockout Isolation (Owner Protection)**
   - *Steps*: Connect Client A from IP `192.168.1.100` and intentionally fail 5 times for player name `Steve`, triggering a `NAME_IP` lockout on that IP. Concurrently, connect Client B (the real owner) from IP `192.168.1.101` as `Steve`.
@@ -196,8 +196,8 @@ This document provides a manual test checklist for verifying SwiftLogin with rea
   - *Setup*: With `ip.treat-loopback-as-unusable: true`, connect via `127.0.0.1` or `localhost`.
   - *Steps*: Register four accounts in succession.
   - *Expected*: All four accounts register successfully because loopback addresses yield an unusable IP key, bypassing the per-IP limit.
-- [ ] **16.3 Permission Bypass (`swiftlogin.bypass.ip-limit`)**
-  - *Steps*: Grant a player or group permission `swiftlogin.bypass.ip-limit` and attempt to register from an address that has already hit the limit.
+- [ ] **16.3 Permission Bypass (`syauth.bypass.ip-limit`)**
+  - *Steps*: Grant a player or group permission `syauth.bypass.ip-limit` and attempt to register from an address that has already hit the limit.
   - *Expected*: Registration succeeds without receiving the `register.ip-limit` rejection.
 
 ---
@@ -226,12 +226,12 @@ This document provides a manual test checklist for verifying SwiftLogin with rea
     3. Successfully log in with `/login AliceSecurePass1!` (produces `LOGIN_SUCCESS`).
     4. Change password with `/changepassword AliceSecurePass1! AliceNewPass99!` (produces `PASSWORD_CHANGED`).
     5. Trigger a lockout by attempting 5 wrong logins (produces `LOCKOUT`).
-  - *Verification*: As an operator or administrator with `swiftlogin.admin`, execute `/swiftlogin audit Alice 10` (or `/slogin audit Alice`).
+  - *Verification*: As an operator or administrator with `syauth.admin`, execute `/syauth audit Alice 10` (or `/slogin audit Alice`).
   - *Expected*: All events appear in reverse chronological order (newest first) formatted with UTC timestamps (`yyyy-MM-dd HH:mm:ss`), event type name (`LOCKOUT`, `PASSWORD_CHANGED`, `LOGIN_SUCCESS`, `LOGIN_FAILURE`, `REGISTER`), client IP address (if `privacy.store-ip: true`), and detail code.
 - [ ] **18.2 Password Privacy Verification (Zero Leakage)**
-  - *Steps*: Inspect the console and chat output from the `/swiftlogin audit Alice` command run above.
+  - *Steps*: Inspect the console and chat output from the `/syauth audit Alice` command run above.
   - *Expected*: Absolutely NO password or password fragment appears in the audit output.
-  - *Deep Inspection*: Stop the server and inspect the SQLite database file (`plugins/SwiftLogin/accounts.db`) using a hex editor, strings utility, or text search for the plain passwords used (`AliceSecurePass1!`, `AliceNewPass99!`, `WrongPass123`).
+  - *Deep Inspection*: Stop the server and inspect the SQLite database file (`plugins/SyAuth/accounts.db`) using a hex editor, strings utility, or text search for the plain passwords used (`AliceSecurePass1!`, `AliceNewPass99!`, `WrongPass123`).
   - *Expected*: The passwords are completely absent from `accounts.db` (only Argon2id hashes in `accounts.password_hash` exist).
 
 ---
@@ -240,11 +240,11 @@ This document provides a manual test checklist for verifying SwiftLogin with rea
 
 ### 19. Heuristics, Scoring & Captcha Challenges (Tasks 3.1 - 3.3)
 - [ ] **19.1 Observe Mode Heuristics & Scoring Inspection (Task 3.2)**
-  - *Setup*: Set `anti-bot.mode: observe` in `config.yml` and run `/swiftlogin reload`. Test connections must use the server machine's LAN address (e.g. `192.168.x.x`), not `localhost`/`127.0.0.1`.
+  - *Setup*: Set `anti-bot.mode: observe` in `config.yml` and run `/syauth reload`. Test connections must use the server machine's LAN address (e.g. `192.168.x.x`), not `localhost`/`127.0.0.1`.
   - *Steps*: Connect a client named `Bot_123`.
-  - *Expected*: The player connects normally without any challenge prompt or obstacle. Registration/login prompts work as usual. Run admin command `/swiftlogin antibot score Bot_123`. The admin sees the latest recorded risk score, decision (`CHALLENGE` or `DENY`), and active signal codes (e.g. `name-series`, `unknown-account`, `name-pattern`).
+  - *Expected*: The player connects normally without any challenge prompt or obstacle. Registration/login prompts work as usual. Run admin command `/syauth antibot score Bot_123`. The admin sees the latest recorded risk score, decision (`CHALLENGE` or `DENY`), and active signal codes (e.g. `name-series`, `unknown-account`, `name-pattern`).
 - [ ] **19.2 Enforce Mode Captcha Challenge (Task 3.3)**
-  - *Setup*: Set `anti-bot.mode: enforce` in `config.yml` and run `/swiftlogin reload`. Connect via LAN address.
+  - *Setup*: Set `anti-bot.mode: enforce` in `config.yml` and run `/syauth reload`. Connect via LAN address.
   - *Steps*: Connect a client named `Bot_123`.
   - *Expected*: The connection is marked for challenge. Upon join, no login or register prompt appears yet; the player is presented with a captcha title and chat message (`challenge.prompt`) showing the random code and expiration seconds (e.g. 30s). The standard login timeout is paused.
 - [ ] **19.3 Command Restriction During Challenge**
@@ -263,10 +263,10 @@ This document provides a manual test checklist for verifying SwiftLogin with rea
   - *Steps*: Connect from the same LAN address as an existing registered account whose last IP matches.
   - *Expected*: Due to `trusted-return` (-30 points) or session restoration, the player connects without receiving a captcha challenge.
 - [ ] **19.8 Local Blocklist File Immediate Refusal**
-  - *Steps*: Add your client's LAN IP address to `plugins/SwiftLogin/anti-bot/blocklist.txt` and execute `/swiftlogin reload`. Reconnect.
+  - *Steps*: Add your client's LAN IP address to `plugins/SyAuth/anti-bot/blocklist.txt` and execute `/syauth reload`. Reconnect.
   - *Expected*: Connection is refused at pre-login with `antibot.denied`. Remove the IP from the file and reload to restore access.
 - [ ] **19.9 Local Allowlist File Bypass**
-  - *Steps*: Add your client's LAN IP address to `plugins/SwiftLogin/anti-bot/allowlist.txt` and reload. Reconnect even with a suspicious name (e.g. `Bot_999`).
+  - *Steps*: Add your client's LAN IP address to `plugins/SyAuth/anti-bot/allowlist.txt` and reload. Reconnect even with a suspicious name (e.g. `Bot_999`).
   - *Expected*: IP allowlist match forces decision to `ALLOW`, bypassing all heuristic challenges.
 
 ---
@@ -279,7 +279,7 @@ This document provides a manual test checklist for verifying SwiftLogin with rea
     ```
   - *Expected*: 30 connection attempts arrive in ~5 seconds, exceeding the `strict` preset trigger (20 joins in 10s). Attack mode activates: an INFO/WARN line is logged, admins receive `antibot.attack-mode.on` broadcast, and an audit event `ATTACK_MODE_ON` is recorded.
 - [ ] **20.2 Anti-Bot Status Inspection**
-  - *Steps*: Execute `/swiftlogin antibot status` (or `/slogin antibot status`) as an administrator.
+  - *Steps*: Execute `/syauth antibot status` (or `/slogin antibot status`) as an administrator.
   - *Expected*: Displays mode (`enforce`), preset (`strict`), effective thresholds (challenge: 30, deny: 90), attack mode state (`ACTIVE` with elapsed duration), joins in last 10s and 60s, lifetime statistics (allowed, challenged, denied, passed, failed), and loaded list file sizes with load timestamps.
 - [ ] **20.3 Legitimate Player Access During Active Attack Mode**
   - *Steps*: While attack mode is active, have an existing registered player connect from their known LAN IP (`trusted-return`).
@@ -291,12 +291,12 @@ This document provides a manual test checklist for verifying SwiftLogin with rea
   - *Steps*: Cease bot connections and wait for `cooldown-seconds` (120 seconds).
   - *Expected*: Once the join rate remains below half of the trigger threshold for the cooldown duration, attack mode deactivates automatically: admins receive `antibot.attack-mode.off` broadcast, an INFO line is logged, and audit event `ATTACK_MODE_OFF` is recorded.
 - [ ] **20.6 Manual Administrative Lockdown**
-  - *Steps*: Execute `/swiftlogin antibot lockdown on`.
+  - *Steps*: Execute `/syauth antibot lockdown on`.
   - *Expected*: Lockdown activates immediately; admins receive `antibot.lockdown.on`; status shows `ACTIVE (lockdown)`. The mode will NOT automatically deactivate regardless of cooldown timer.
-  - *Steps*: Execute `/swiftlogin antibot lockdown off`.
+  - *Steps*: Execute `/syauth antibot lockdown off`.
   - *Expected*: Lockdown disengages; admins receive `antibot.lockdown.off`; status shows `INACTIVE`.
-- [ ] **20.7 Hot List Reloading via /swiftlogin reload**
-  - *Steps*: Add an entry or invalid line to `plugins/SwiftLogin/anti-bot/blocklist.txt` and execute `/swiftlogin reload`.
+- [ ] **20.7 Hot List Reloading via /syauth reload**
+  - *Steps*: Add an entry or invalid line to `plugins/SyAuth/anti-bot/blocklist.txt` and execute `/syauth reload`.
   - *Expected*: Valid lines are parsed and atomically swapped. Any syntax errors or file I/O warnings are displayed directly to the executing admin, and the previous valid CIDR set remains active if errors prevent loading.
 
 

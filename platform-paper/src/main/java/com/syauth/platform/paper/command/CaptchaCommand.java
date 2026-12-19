@@ -1,14 +1,14 @@
-package com.swiftlogin.platform.paper.command;
+package com.syauth.platform.paper.command;
 
-import com.swiftlogin.core.account.NameNormalizer;
-import com.swiftlogin.core.antibot.ChallengeService;
-import com.swiftlogin.core.audit.AuditType;
-import com.swiftlogin.core.auth.AuthState;
-import com.swiftlogin.core.auth.AuthStateRegistry;
-import com.swiftlogin.platform.paper.antibot.AntiBotService;
-import com.swiftlogin.platform.paper.auth.PlayerAuthCoordinator;
-import com.swiftlogin.platform.paper.config.SwiftLoginConfig;
-import com.swiftlogin.platform.paper.message.MessageService;
+import com.syauth.core.account.NameNormalizer;
+import com.syauth.core.antibot.ChallengeService;
+import com.syauth.core.audit.AuditType;
+import com.syauth.core.auth.AuthState;
+import com.syauth.core.auth.AuthStateRegistry;
+import com.syauth.platform.paper.antibot.AntiBotService;
+import com.syauth.platform.paper.auth.PlayerAuthCoordinator;
+import com.syauth.platform.paper.config.SyAuthConfig;
+import com.syauth.platform.paper.message.MessageService;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -31,14 +31,14 @@ public final class CaptchaCommand implements CommandExecutor, TabCompleter {
   private final PlayerAuthCoordinator coordinator;
   private final AntiBotService antiBotService;
   private final MessageService messageService;
-  private final Supplier<SwiftLoginConfig> configSupplier;
+  private final Supplier<SyAuthConfig> configSupplier;
 
   public CaptchaCommand(
       AuthStateRegistry authStateRegistry,
       PlayerAuthCoordinator coordinator,
       AntiBotService antiBotService,
       MessageService messageService,
-      Supplier<SwiftLoginConfig> configSupplier) {
+      Supplier<SyAuthConfig> configSupplier) {
     this.authStateRegistry =
         Objects.requireNonNull(authStateRegistry, "authStateRegistry cannot be null");
     this.coordinator = Objects.requireNonNull(coordinator, "coordinator cannot be null");

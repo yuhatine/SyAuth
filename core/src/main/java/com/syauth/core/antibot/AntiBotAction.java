@@ -1,4 +1,4 @@
-package com.swiftlogin.core.antibot;
+package com.syauth.core.antibot;
 
 /**
  * Action determined by anti-bot decision and operational mode.

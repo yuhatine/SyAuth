@@ -1,4 +1,4 @@
-package com.swiftlogin.platform.paper.guard;
+package com.syauth.platform.paper.guard;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -23,7 +23,7 @@ public final class RuntimeRequirements {
    * @return list of missing class names, or an empty list if all required classes are present
    */
   public static List<String> check() {
-    return check(Logger.getLogger("SwiftLogin"));
+    return check(Logger.getLogger("SyAuth"));
   }
 
   /**

@@ -1,9 +1,9 @@
-package com.swiftlogin.core.account;
+package com.syauth.core.account;
 
-import com.swiftlogin.core.crypto.HashService;
-import com.swiftlogin.core.crypto.Outcome;
-import com.swiftlogin.core.storage.AccountRepository;
-import com.swiftlogin.core.storage.StorageExecutor;
+import com.syauth.core.crypto.HashService;
+import com.syauth.core.crypto.Outcome;
+import com.syauth.core.storage.AccountRepository;
+import com.syauth.core.storage.StorageExecutor;
 import java.time.Clock;
 import java.util.Arrays;
 import java.util.Objects;

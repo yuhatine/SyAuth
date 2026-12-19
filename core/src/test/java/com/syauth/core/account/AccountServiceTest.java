@@ -1,4 +1,4 @@
-package com.swiftlogin.core.account;
+package com.syauth.core.account;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -8,13 +8,13 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.swiftlogin.core.crypto.Argon2idHasher;
-import com.swiftlogin.core.crypto.HashParams;
-import com.swiftlogin.core.crypto.HashService;
-import com.swiftlogin.core.crypto.PasswordHasher;
-import com.swiftlogin.core.storage.AccountRepository;
-import com.swiftlogin.core.storage.StorageException;
-import com.swiftlogin.core.storage.StorageExecutor;
+import com.syauth.core.crypto.Argon2idHasher;
+import com.syauth.core.crypto.HashParams;
+import com.syauth.core.crypto.HashService;
+import com.syauth.core.crypto.PasswordHasher;
+import com.syauth.core.storage.AccountRepository;
+import com.syauth.core.storage.StorageException;
+import com.syauth.core.storage.StorageExecutor;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;

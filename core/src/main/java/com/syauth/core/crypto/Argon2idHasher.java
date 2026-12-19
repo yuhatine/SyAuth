@@ -1,4 +1,4 @@
-package com.swiftlogin.core.crypto;
+package com.syauth.core.crypto;
 
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;

@@ -24,20 +24,20 @@ commands:
   unregister:
     description: Delete your registered account.
     usage: /unregister <password>
-  swiftlogin:
-    description: SwiftLogin administrative commands.
-    aliases: [slogin]
-    permission: swiftlogin.admin
-    usage: /swiftlogin <reload|info|unregister|changepassword|forcelogin>
+  syauth:
+    description: SyAuth administrative commands.
+    aliases: [sya, slogin]
+    permission: syauth.admin
+    usage: /syauth <reload|info|unregister|changepassword|forcelogin>
   captcha:
     description: Complete an anti-bot verification challenge.
     aliases: [verify]
     usage: /captcha [code]
 
 permissions:
-  swiftlogin.admin:
-    description: Grants access to SwiftLogin administration commands.
+  syauth.admin:
+    description: Grants access to SyAuth administration commands.
     default: op
-  swiftlogin.bypass.ip-limit:
+  syauth.bypass.ip-limit:
     description: Allows bypassing the per-IP account registration limit.
     default: false

@@ -1,4 +1,4 @@
-package com.swiftlogin.core.audit;
+package com.syauth.core.audit;
 
 /** Types of auditable actions and security events. */
 public enum AuditType {

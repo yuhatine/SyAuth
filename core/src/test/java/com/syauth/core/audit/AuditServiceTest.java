@@ -1,14 +1,14 @@
-package com.swiftlogin.core.audit;
+package com.syauth.core.audit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import com.swiftlogin.core.account.NewAccount;
-import com.swiftlogin.core.storage.AccountRepository;
-import com.swiftlogin.core.storage.SqliteAccountRepository;
-import com.swiftlogin.core.storage.StorageExecutor;
+import com.syauth.core.account.NewAccount;
+import com.syauth.core.storage.AccountRepository;
+import com.syauth.core.storage.SqliteAccountRepository;
+import com.syauth.core.storage.StorageExecutor;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
@@ -36,8 +36,7 @@ class AuditServiceTest {
 
   private static class DummyRepo implements AccountRepository {
     @Override
-    public java.util.Optional<com.swiftlogin.core.account.Account> findByNameLower(
-        String nameLower) {
+    public java.util.Optional<com.syauth.core.account.Account> findByNameLower(String nameLower) {
       return java.util.Optional.empty();
     }
 
@@ -124,7 +123,7 @@ class AuditServiceTest {
     AccountRepository throwingRepo =
         new AccountRepository() {
           @Override
-          public java.util.Optional<com.swiftlogin.core.account.Account> findByNameLower(
+          public java.util.Optional<com.syauth.core.account.Account> findByNameLower(
               String nameLower) {
             return java.util.Optional.empty();
           }

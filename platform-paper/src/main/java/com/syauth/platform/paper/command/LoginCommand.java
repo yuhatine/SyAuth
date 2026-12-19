@@ -1,18 +1,18 @@
-package com.swiftlogin.platform.paper.command;
+package com.syauth.platform.paper.command;
 
-import com.swiftlogin.api.event.AuthMethod;
-import com.swiftlogin.core.account.AccountService;
-import com.swiftlogin.core.account.LoginResult;
-import com.swiftlogin.core.account.NameNormalizer;
-import com.swiftlogin.core.audit.AuditType;
-import com.swiftlogin.core.auth.AuthState;
-import com.swiftlogin.core.auth.AuthStateRegistry;
-import com.swiftlogin.core.auth.LoginThrottle;
-import com.swiftlogin.core.net.IpPolicy;
-import com.swiftlogin.core.util.DurationFormat;
-import com.swiftlogin.platform.paper.auth.PlayerAuthCoordinator;
-import com.swiftlogin.platform.paper.message.MessageService;
-import com.swiftlogin.platform.paper.scheduler.SchedulerAdapter;
+import com.syauth.api.event.AuthMethod;
+import com.syauth.core.account.AccountService;
+import com.syauth.core.account.LoginResult;
+import com.syauth.core.account.NameNormalizer;
+import com.syauth.core.audit.AuditType;
+import com.syauth.core.auth.AuthState;
+import com.syauth.core.auth.AuthStateRegistry;
+import com.syauth.core.auth.LoginThrottle;
+import com.syauth.core.net.IpPolicy;
+import com.syauth.core.util.DurationFormat;
+import com.syauth.platform.paper.auth.PlayerAuthCoordinator;
+import com.syauth.platform.paper.message.MessageService;
+import com.syauth.platform.paper.scheduler.SchedulerAdapter;
 import java.net.InetSocketAddress;
 import java.util.Collections;
 import java.util.List;
@@ -32,7 +32,7 @@ public final class LoginCommand implements CommandExecutor, TabCompleter {
   private final PlayerAuthCoordinator coordinator;
   private final SchedulerAdapter schedulerAdapter;
   private final MessageService messageService;
-  private final com.swiftlogin.platform.paper.antibot.AntiBotService antiBotService;
+  private final com.syauth.platform.paper.antibot.AntiBotService antiBotService;
 
   public LoginCommand(
       AccountService accountService,
@@ -49,7 +49,7 @@ public final class LoginCommand implements CommandExecutor, TabCompleter {
       PlayerAuthCoordinator coordinator,
       SchedulerAdapter schedulerAdapter,
       MessageService messageService,
-      com.swiftlogin.platform.paper.antibot.AntiBotService antiBotService) {
+      com.syauth.platform.paper.antibot.AntiBotService antiBotService) {
     this.accountService = Objects.requireNonNull(accountService, "accountService cannot be null");
     this.authStateRegistry =
         Objects.requireNonNull(authStateRegistry, "authStateRegistry cannot be null");

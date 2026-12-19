@@ -1,21 +1,21 @@
-package com.swiftlogin.platform.paper.command;
+package com.syauth.platform.paper.command;
 
-import com.swiftlogin.api.event.AuthMethod;
-import com.swiftlogin.core.account.AccountInfo;
-import com.swiftlogin.core.account.AccountService;
-import com.swiftlogin.core.account.AdminDeleteResult;
-import com.swiftlogin.core.account.AdminSetPasswordResult;
-import com.swiftlogin.core.account.NameNormalizer;
-import com.swiftlogin.core.account.PasswordIssue;
-import com.swiftlogin.core.antibot.AttackMode;
-import com.swiftlogin.core.antibot.RiskPresets;
-import com.swiftlogin.core.audit.AuditEvent;
-import com.swiftlogin.core.audit.AuditType;
-import com.swiftlogin.core.net.IpPolicy;
-import com.swiftlogin.platform.paper.auth.PlayerAuthCoordinator;
-import com.swiftlogin.platform.paper.config.SwiftLoginConfig;
-import com.swiftlogin.platform.paper.message.MessageService;
-import com.swiftlogin.platform.paper.scheduler.SchedulerAdapter;
+import com.syauth.api.event.AuthMethod;
+import com.syauth.core.account.AccountInfo;
+import com.syauth.core.account.AccountService;
+import com.syauth.core.account.AdminDeleteResult;
+import com.syauth.core.account.AdminSetPasswordResult;
+import com.syauth.core.account.NameNormalizer;
+import com.syauth.core.account.PasswordIssue;
+import com.syauth.core.antibot.AttackMode;
+import com.syauth.core.antibot.RiskPresets;
+import com.syauth.core.audit.AuditEvent;
+import com.syauth.core.audit.AuditType;
+import com.syauth.core.net.IpPolicy;
+import com.syauth.platform.paper.auth.PlayerAuthCoordinator;
+import com.syauth.platform.paper.config.SyAuthConfig;
+import com.syauth.platform.paper.message.MessageService;
+import com.syauth.platform.paper.scheduler.SchedulerAdapter;
 import java.net.InetAddress;
 import java.time.Duration;
 import java.time.Instant;
@@ -37,7 +37,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 
-/** Handles /swiftlogin administrative command execution and tab completion. */
+/** Handles /syauth administrative command execution and tab completion. */
 public final class AdminCommand implements CommandExecutor, TabCompleter {
 
   private static final DateTimeFormatter AUDIT_DATE_FORMATTER =
@@ -48,15 +48,15 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
   private final SchedulerAdapter schedulerAdapter;
   private final MessageService messageService;
   private final Consumer<CommandSender> reloadHandler;
-  private final Supplier<SwiftLoginConfig> configSupplier;
-  private final com.swiftlogin.platform.paper.antibot.AntiBotService antiBotService;
+  private final Supplier<SyAuthConfig> configSupplier;
+  private final com.syauth.platform.paper.antibot.AntiBotService antiBotService;
 
   public AdminCommand(
       AccountService accountService,
       PlayerAuthCoordinator coordinator,
       SchedulerAdapter schedulerAdapter,
       MessageService messageService,
-      Supplier<SwiftLoginConfig> configSupplier,
+      Supplier<SyAuthConfig> configSupplier,
       Consumer<CommandSender> reloadHandler) {
     this(
         accountService,
@@ -73,9 +73,9 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
       PlayerAuthCoordinator coordinator,
       SchedulerAdapter schedulerAdapter,
       MessageService messageService,
-      Supplier<SwiftLoginConfig> configSupplier,
+      Supplier<SyAuthConfig> configSupplier,
       Consumer<CommandSender> reloadHandler,
-      com.swiftlogin.platform.paper.antibot.AntiBotService antiBotService) {
+      com.syauth.platform.paper.antibot.AntiBotService antiBotService) {
     this.accountService = Objects.requireNonNull(accountService, "accountService cannot be null");
     this.coordinator = Objects.requireNonNull(coordinator, "coordinator cannot be null");
     this.schedulerAdapter =
@@ -88,7 +88,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
 
   @Override
   public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-    if (!sender.hasPermission("swiftlogin.admin")) {
+    if (!sender.hasPermission("syauth.admin")) {
       messageService.send(sender, "admin.no-permission");
       return true;
     }
@@ -107,7 +107,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
       }
       case "info" -> {
         if (args.length < 2) {
-          sender.sendMessage("§cUsage: /swiftlogin info <player>");
+          sender.sendMessage("§cUsage: /syauth info <player>");
           return true;
         }
         coordinator.recordAudit(
@@ -120,7 +120,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
       }
       case "unregister" -> {
         if (args.length < 2) {
-          sender.sendMessage("§cUsage: /swiftlogin unregister <player>");
+          sender.sendMessage("§cUsage: /syauth unregister <player>");
           return true;
         }
         coordinator.recordAudit(
@@ -133,7 +133,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
       }
       case "changepassword" -> {
         if (args.length < 3) {
-          sender.sendMessage("§cUsage: /swiftlogin changepassword <player> <newPassword>");
+          sender.sendMessage("§cUsage: /syauth changepassword <player> <newPassword>");
           return true;
         }
         coordinator.recordAudit(
@@ -146,7 +146,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
       }
       case "forcelogin" -> {
         if (args.length < 2) {
-          sender.sendMessage("§cUsage: /swiftlogin forcelogin <player>");
+          sender.sendMessage("§cUsage: /syauth forcelogin <player>");
           return true;
         }
         coordinator.recordAudit(
@@ -159,7 +159,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
       }
       case "unlock" -> {
         if (args.length < 2) {
-          sender.sendMessage("§cUsage: /swiftlogin unlock <player>");
+          sender.sendMessage("§cUsage: /syauth unlock <player>");
           return true;
         }
         coordinator.recordAudit(
@@ -172,7 +172,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
       }
       case "unlock-ip" -> {
         if (args.length < 2) {
-          sender.sendMessage("§cUsage: /swiftlogin unlock-ip <ip>");
+          sender.sendMessage("§cUsage: /syauth unlock-ip <ip>");
           return true;
         }
         coordinator.recordAudit(
@@ -182,7 +182,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
       }
       case "audit" -> {
         if (args.length < 2) {
-          sender.sendMessage("§cUsage: /swiftlogin audit <player> [count]");
+          sender.sendMessage("§cUsage: /syauth audit <player> [count]");
           return true;
         }
         coordinator.recordAudit(
@@ -367,7 +367,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
   private void handleUnlockIp(CommandSender sender, String rawIp) {
     try {
       InetAddress addr = InetAddress.getByName(rawIp);
-      SwiftLoginConfig config = configSupplier.get();
+      SyAuthConfig config = configSupplier.get();
       IpPolicy policy =
           new IpPolicy(
               config != null && config.ip().treatLoopbackAsUnusable(),
@@ -385,7 +385,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
   }
 
   private void sendPasswordIssue(CommandSender sender, PasswordIssue issue) {
-    SwiftLoginConfig config = configSupplier.get();
+    SyAuthConfig config = configSupplier.get();
     switch (issue) {
       case TOO_SHORT ->
           messageService.send(
@@ -419,7 +419,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
     String action = args[1].toLowerCase(Locale.ROOT);
     switch (action) {
       case "status" -> {
-        SwiftLoginConfig config = configSupplier.get();
+        SyAuthConfig config = configSupplier.get();
         RiskPresets.EffectiveThresholds thresholds =
             RiskPresets.resolve(
                 config.antiBot().preset(),
@@ -441,7 +441,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         int joins10s = antiBotService.joinRateTracker().globalAttempts(Duration.ofSeconds(10));
         int joins60s = antiBotService.joinRateTracker().globalAttempts(Duration.ofSeconds(60));
 
-        sender.sendMessage("§6=== SwiftLogin Anti-Bot Status ===");
+        sender.sendMessage("§6=== SyAuth Anti-Bot Status ===");
         sender.sendMessage(
             "§7Mode: §e" + config.antiBot().mode() + " §7| Preset: §e" + config.antiBot().preset());
         sender.sendMessage(
@@ -504,18 +504,18 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
       }
       case "score" -> {
         if (args.length < 3) {
-          sender.sendMessage("§cUsage: /swiftlogin antibot score <player>");
+          sender.sendMessage("§cUsage: /syauth antibot score <player>");
           return;
         }
         String target = args[2];
         String targetKey = NameNormalizer.toKey(target);
-        Optional<com.swiftlogin.core.antibot.RiskAssessment> assessmentOpt =
+        Optional<com.syauth.core.antibot.RiskAssessment> assessmentOpt =
             antiBotService.assessmentStore().get(targetKey);
         if (assessmentOpt.isEmpty()) {
           sender.sendMessage("§cNo stored anti-bot assessment for " + target);
           return;
         }
-        com.swiftlogin.core.antibot.RiskAssessment assessment = assessmentOpt.get();
+        com.syauth.core.antibot.RiskAssessment assessment = assessmentOpt.get();
         String signalsStr =
             assessment.signals().isEmpty()
                 ? "none"
@@ -535,7 +535,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
   @Override
   public List<String> onTabComplete(
       CommandSender sender, Command command, String alias, String[] args) {
-    boolean hasPermission = sender != null && sender.hasPermission("swiftlogin.admin");
+    boolean hasPermission = sender != null && sender.hasPermission("syauth.admin");
     if (!hasPermission) {
       return Collections.emptyList();
     }

@@ -1,4 +1,4 @@
-package com.swiftlogin.platform.paper.api;
+package com.syauth.platform.paper.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -7,29 +7,29 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.swiftlogin.api.SwiftLoginProvider;
-import com.swiftlogin.api.event.AuthMethod;
-import com.swiftlogin.api.event.PlayerAuthenticatedEvent;
-import com.swiftlogin.core.account.Account;
-import com.swiftlogin.core.account.AccountService;
-import com.swiftlogin.core.account.NameReservations;
-import com.swiftlogin.core.account.NameValidator;
-import com.swiftlogin.core.account.NewAccount;
-import com.swiftlogin.core.account.PasswordPolicy;
-import com.swiftlogin.core.auth.AuthState;
-import com.swiftlogin.core.auth.AuthStateRegistry;
-import com.swiftlogin.core.crypto.Argon2idHasher;
-import com.swiftlogin.core.crypto.HashParams;
-import com.swiftlogin.core.crypto.HashService;
-import com.swiftlogin.core.storage.AccountRepository;
-import com.swiftlogin.core.storage.StorageExecutor;
-import com.swiftlogin.platform.paper.auth.FailedAttemptTracker;
-import com.swiftlogin.platform.paper.auth.PlayerAuthCoordinator;
-import com.swiftlogin.platform.paper.config.SwiftLoginConfig;
-import com.swiftlogin.platform.paper.message.MessageCatalog;
-import com.swiftlogin.platform.paper.message.MessageService;
-import com.swiftlogin.platform.paper.scheduler.SchedulerAdapter;
-import com.swiftlogin.platform.paper.scheduler.Task;
+import com.syauth.api.SyAuthProvider;
+import com.syauth.api.event.AuthMethod;
+import com.syauth.api.event.PlayerAuthenticatedEvent;
+import com.syauth.core.account.Account;
+import com.syauth.core.account.AccountService;
+import com.syauth.core.account.NameReservations;
+import com.syauth.core.account.NameValidator;
+import com.syauth.core.account.NewAccount;
+import com.syauth.core.account.PasswordPolicy;
+import com.syauth.core.auth.AuthState;
+import com.syauth.core.auth.AuthStateRegistry;
+import com.syauth.core.crypto.Argon2idHasher;
+import com.syauth.core.crypto.HashParams;
+import com.syauth.core.crypto.HashService;
+import com.syauth.core.storage.AccountRepository;
+import com.syauth.core.storage.StorageExecutor;
+import com.syauth.platform.paper.auth.FailedAttemptTracker;
+import com.syauth.platform.paper.auth.PlayerAuthCoordinator;
+import com.syauth.platform.paper.config.SyAuthConfig;
+import com.syauth.platform.paper.message.MessageCatalog;
+import com.syauth.platform.paper.message.MessageService;
+import com.syauth.platform.paper.scheduler.SchedulerAdapter;
+import com.syauth.platform.paper.scheduler.Task;
 import java.lang.reflect.Proxy;
 import java.time.Clock;
 import java.time.Instant;
@@ -43,17 +43,17 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-class SwiftLoginApiTest {
+class SyAuthApiTest {
 
   private StorageExecutor storageExecutor;
   private HashService hashService;
   private AccountService accountService;
   private AuthStateRegistry authStateRegistry;
-  private SwiftLoginApiImpl api;
+  private SyAuthApiImpl api;
 
   @BeforeEach
   void setUp() {
-    SwiftLoginProvider.unregister();
+    SyAuthProvider.unregister();
 
     AccountRepository repository = new InMemoryAccountRepository();
     storageExecutor = new StorageExecutor(repository);
@@ -69,12 +69,12 @@ class SwiftLoginApiTest {
             repository, storageExecutor, hashService, nameValidator, passwordPolicy, clock, false);
 
     authStateRegistry = new AuthStateRegistry();
-    api = new SwiftLoginApiImpl(authStateRegistry, accountService);
+    api = new SyAuthApiImpl(authStateRegistry, accountService);
   }
 
   @AfterEach
   void tearDown() {
-    SwiftLoginProvider.unregister();
+    SyAuthProvider.unregister();
     if (hashService != null) {
       hashService.close();
     }
@@ -85,16 +85,16 @@ class SwiftLoginApiTest {
 
   @Test
   void providerThrowsWhenUnregistered() {
-    assertThrows(IllegalStateException.class, SwiftLoginProvider::get);
+    assertThrows(IllegalStateException.class, SyAuthProvider::get);
   }
 
   @Test
   void providerReturnsRegisteredApiAndClearsOnUnregister() {
-    SwiftLoginProvider.register(api);
-    assertSame(api, SwiftLoginProvider.get());
+    SyAuthProvider.register(api);
+    assertSame(api, SyAuthProvider.get());
 
-    SwiftLoginProvider.unregister();
-    assertThrows(IllegalStateException.class, SwiftLoginProvider::get);
+    SyAuthProvider.unregister();
+    assertThrows(IllegalStateException.class, SyAuthProvider::get);
   }
 
   @Test
@@ -207,26 +207,26 @@ class SwiftLoginApiTest {
             });
   }
 
-  private SwiftLoginConfig createDefaultConfig() {
-    SwiftLoginConfig.AuthConfig authConfig =
-        new SwiftLoginConfig.AuthConfig(
+  private SyAuthConfig createDefaultConfig() {
+    SyAuthConfig.AuthConfig authConfig =
+        new SyAuthConfig.AuthConfig(
             60,
             10,
             5,
             true,
             "^[a-zA-Z0-9_]{3,16}$",
             java.util.regex.Pattern.compile("^[a-zA-Z0-9_]{3,16}$"),
-            new SwiftLoginConfig.PasswordConfig(6, 64),
+            new SyAuthConfig.PasswordConfig(6, 64),
             java.util.List.of());
-    return new SwiftLoginConfig(
+    return new SyAuthConfig(
         1,
         "en",
         authConfig,
-        new SwiftLoginConfig.HashingConfig(65536, 3, 1, 2, 8),
-        new SwiftLoginConfig.StorageConfig("sqlite", "accounts.db"),
-        new SwiftLoginConfig.PrivacyConfig(false),
-        new SwiftLoginConfig.IpConfig(true, java.util.List.of()),
-        new SwiftLoginConfig.SessionConfig(false, 10));
+        new SyAuthConfig.HashingConfig(65536, 3, 1, 2, 8),
+        new SyAuthConfig.StorageConfig("sqlite", "accounts.db"),
+        new SyAuthConfig.PrivacyConfig(false),
+        new SyAuthConfig.IpConfig(true, java.util.List.of()),
+        new SyAuthConfig.SessionConfig(false, 10));
   }
 
   private static final class DirectSchedulerAdapter implements SchedulerAdapter {

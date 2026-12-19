@@ -1,4 +1,4 @@
-package com.swiftlogin.platform.paper.config;
+package com.syauth.platform.paper.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -56,7 +56,7 @@ class ConfigLoaderTest {
     ConfigLoadResult result = ConfigLoader.load(parseYaml(validBaseYaml()));
     assertTrue(result.isValid());
     assertTrue(result.config().isPresent());
-    SwiftLoginConfig config = result.config().get();
+    SyAuthConfig config = result.config().get();
     assertEquals("en", config.language());
     assertEquals(60, config.auth().loginTimeoutSeconds());
     assertEquals(10, config.auth().reminderIntervalSeconds());
@@ -274,7 +274,7 @@ class ConfigLoaderTest {
     YamlConfiguration emptyConfig = new YamlConfiguration();
     ConfigLoadResult result = ConfigLoader.load(emptyConfig);
     assertTrue(result.isValid());
-    SwiftLoginConfig config = result.config().get();
+    SyAuthConfig config = result.config().get();
     assertEquals(3, config.configVersion());
     assertEquals("en", config.language());
     assertEquals(60, config.auth().loginTimeoutSeconds());
@@ -322,7 +322,7 @@ class ConfigLoaderTest {
 
     ConfigLoadResult result = ConfigLoader.load(cfg);
     assertTrue(result.isValid());
-    SwiftLoginConfig config = result.config().get();
+    SyAuthConfig config = result.config().get();
     assertFalse(config.ip().treatLoopbackAsUnusable());
     assertEquals(List.of("127.0.0.1", "10.0.0.1"), config.ip().exemptAddresses());
     assertTrue(config.session().enabled());
@@ -334,7 +334,7 @@ class ConfigLoaderTest {
     YamlConfiguration cfg = parseYaml(validBaseYaml());
     ConfigLoadResult result = ConfigLoader.load(cfg);
     assertTrue(result.isValid());
-    SwiftLoginConfig config = result.config().get();
+    SyAuthConfig config = result.config().get();
     assertTrue(config.bruteForce().enabled());
     assertEquals(600, config.bruteForce().windowSeconds());
     assertEquals(2, config.bruteForce().backoffMultiplier());
@@ -420,7 +420,7 @@ class ConfigLoaderTest {
     yaml.set("auth.password.reject-name-substring", false);
     ConfigLoadResult result = ConfigLoader.load(yaml);
     assertTrue(result.isValid());
-    SwiftLoginConfig config = result.config().orElseThrow();
+    SyAuthConfig config = result.config().orElseThrow();
     assertFalse(config.auth().password().blacklist());
     assertFalse(config.auth().password().rejectNameSubstring());
   }
@@ -440,7 +440,7 @@ class ConfigLoaderTest {
     valid.set("audit.retention-days", 180);
     ConfigLoadResult result = ConfigLoader.load(valid);
     assertTrue(result.isValid());
-    SwiftLoginConfig config = result.config().orElseThrow();
+    SyAuthConfig config = result.config().orElseThrow();
     assertFalse(config.audit().enabled());
     assertEquals(180, config.audit().retentionDays());
   }
@@ -449,7 +449,7 @@ class ConfigLoaderTest {
   void loadsAntiBotDefaults() {
     ConfigLoadResult result = ConfigLoader.load(parseYaml(validBaseYaml()));
     assertTrue(result.isValid());
-    SwiftLoginConfig.AntiBotConfig antiBot = result.config().orElseThrow().antiBot();
+    SyAuthConfig.AntiBotConfig antiBot = result.config().orElseThrow().antiBot();
     assertTrue(antiBot.enabled());
     assertEquals("enforce", antiBot.mode());
     assertEquals("strict", antiBot.preset());

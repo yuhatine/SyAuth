@@ -1,4 +1,4 @@
-prefix: "&8[&bSwiftLogin&8]&r "
+prefix: "&8[&bSyAuth&8]&r "
 error.unavailable: "&cLayanan autentikasi sedang tidak tersedia. Silakan coba sesaat lagi."
 error.internal: "&cTerjadi kesalahan internal saat memproses permintaan Anda."
 error.busy: "&cServer sedang sibuk. Silakan coba lagi beberapa saat lagi."
@@ -43,7 +43,7 @@ password.contains-name: "&cKata sandi tidak boleh mengandung nama pengguna Anda.
 password.repeated-char: "&cKata sandi tidak boleh hanya terdiri dari satu karakter yang berulang."
 password.common: "&cKata sandi ini terlalu umum dan mudah ditebak."
 admin.no-permission: "&cAnda tidak memiliki izin untuk menjalankan perintah ini."
-admin.usage: "&6Perintah Admin SwiftLogin:&r\n&e/swiftlogin reload&7 - Muat ulang konfigurasi\n&e/swiftlogin info <pemain>&7 - Lihat informasi akun\n&e/swiftlogin unregister <pemain>&7 - Hapus akun pemain\n&e/swiftlogin changepassword <pemain> <baru>&7 - Atur kata sandi pemain\n&e/swiftlogin forcelogin <pemain>&7 - Paksa login pemain online\n&e/swiftlogin unlock <pemain>&7 - Buka kunci percobaan pemain\n&e/swiftlogin unlock-ip <ip>&7 - Buka kunci percobaan IP\n&e/swiftlogin audit <pemain> [jumlah]&7 - Lihat catatan audit pemain"
+admin.usage: "&6Perintah Admin SyAuth:&r\n&e/syauth reload&7 - Muat ulang konfigurasi\n&e/syauth info <pemain>&7 - Lihat informasi akun\n&e/syauth unregister <pemain>&7 - Hapus akun pemain\n&e/syauth changepassword <pemain> <baru>&7 - Atur kata sandi pemain\n&e/syauth forcelogin <pemain>&7 - Paksa login pemain online\n&e/syauth unlock <pemain>&7 - Buka kunci percobaan pemain\n&e/syauth unlock-ip <ip>&7 - Buka kunci percobaan IP\n&e/syauth audit <pemain> [jumlah]&7 - Lihat catatan audit pemain"
 admin.reload-success: "&aKonfigurasi dan pesan berhasil dimuat ulang."
 admin.reload-restart-needed: "&eCatatan: Perubahan pada {sections} memerlukan restart server agar berlaku."
 admin.player-not-found: "&cAkun '{player}' tidak ditemukan dalam database."
@@ -73,6 +73,6 @@ antibot.attack-mode.on: "&c[Anti-Bot] Mode serangan DIAKTIFKAN (laju koneksi: {r
 antibot.attack-mode.off: "&a[Anti-Bot] Mode serangan DINONAKTIFKAN. Laju koneksi telah kembali normal."
 antibot.lockdown.on: "&c[Anti-Bot] LOCKDOWN manual anti-bot server diaktifkan."
 antibot.lockdown.off: "&a[Anti-Bot] LOCKDOWN manual anti-bot server dinonaktifkan."
-admin.antibot.usage: "&cGunakan: /swiftlogin antibot <status|lockdown|score> [argumen]"
-admin.antibot.lockdown.usage: "&cGunakan: /swiftlogin antibot lockdown <on|off>"
+admin.antibot.usage: "&cGunakan: /syauth antibot <status|lockdown|score> [argumen]"
+admin.antibot.lockdown.usage: "&cGunakan: /syauth antibot lockdown <on|off>"
 

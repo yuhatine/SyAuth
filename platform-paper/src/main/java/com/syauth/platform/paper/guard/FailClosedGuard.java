@@ -1,6 +1,6 @@
-package com.swiftlogin.platform.paper.guard;
+package com.syauth.platform.paper.guard;
 
-import com.swiftlogin.platform.paper.message.MessageService;
+import com.syauth.platform.paper.message.MessageService;
 import java.util.Objects;
 import net.kyori.adventure.text.Component;
 import org.bukkit.event.EventHandler;

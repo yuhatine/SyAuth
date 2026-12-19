@@ -9,5 +9,5 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
-rootProject.name = "swiftlogin"
+rootProject.name = "syauth"
 include("core", "platform-paper", "api")

@@ -1,4 +1,4 @@
-package com.swiftlogin.core.antibot;
+package com.syauth.core.antibot;
 
 import java.util.Collections;
 import java.util.List;

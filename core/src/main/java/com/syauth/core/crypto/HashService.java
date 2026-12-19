@@ -1,4 +1,4 @@
-package com.swiftlogin.core.crypto;
+package com.syauth.core.crypto;
 
 import java.util.Arrays;
 import java.util.Objects;
@@ -51,7 +51,7 @@ public final class HashService implements AutoCloseable {
 
               @Override
               public Thread newThread(Runnable r) {
-                Thread thread = new Thread(r, "swiftlogin-hash-" + threadIndex.getAndIncrement());
+                Thread thread = new Thread(r, "syauth-hash-" + threadIndex.getAndIncrement());
                 thread.setDaemon(true);
                 return thread;
               }

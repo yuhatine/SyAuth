@@ -1,4 +1,4 @@
-package com.swiftlogin.core.account;
+package com.syauth.core.account;
 
 import java.io.BufferedReader;
 import java.io.IOException;

@@ -1,15 +1,15 @@
-package com.swiftlogin.platform.paper.command;
+package com.syauth.platform.paper.command;
 
-import com.swiftlogin.core.account.AccountService;
-import com.swiftlogin.core.account.NameNormalizer;
-import com.swiftlogin.core.account.UnregisterResult;
-import com.swiftlogin.core.audit.AuditType;
-import com.swiftlogin.core.auth.AuthStateRegistry;
-import com.swiftlogin.core.auth.LoginThrottle;
-import com.swiftlogin.core.util.DurationFormat;
-import com.swiftlogin.platform.paper.auth.PlayerAuthCoordinator;
-import com.swiftlogin.platform.paper.message.MessageService;
-import com.swiftlogin.platform.paper.scheduler.SchedulerAdapter;
+import com.syauth.core.account.AccountService;
+import com.syauth.core.account.NameNormalizer;
+import com.syauth.core.account.UnregisterResult;
+import com.syauth.core.audit.AuditType;
+import com.syauth.core.auth.AuthStateRegistry;
+import com.syauth.core.auth.LoginThrottle;
+import com.syauth.core.util.DurationFormat;
+import com.syauth.platform.paper.auth.PlayerAuthCoordinator;
+import com.syauth.platform.paper.message.MessageService;
+import com.syauth.platform.paper.scheduler.SchedulerAdapter;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -107,7 +107,7 @@ public final class UnregisterCommand implements CommandExecutor, TabCompleter {
   private String getPlayerIp(Player player) {
     java.net.InetSocketAddress addr = player.getAddress();
     if (addr != null && addr.getAddress() != null) {
-      return com.swiftlogin.core.net.IpPolicy.exact(addr.getAddress());
+      return com.syauth.core.net.IpPolicy.exact(addr.getAddress());
     }
     return "127.0.0.1";
   }

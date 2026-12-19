@@ -1,4 +1,4 @@
-package com.swiftlogin.core.storage;
+package com.syauth.core.storage;
 
 import java.util.Objects;
 import java.util.concurrent.Callable;
@@ -24,7 +24,7 @@ public final class StorageExecutor implements AutoCloseable {
             new ThreadFactory() {
               @Override
               public Thread newThread(Runnable r) {
-                Thread thread = new Thread(r, "swiftlogin-storage");
+                Thread thread = new Thread(r, "syauth-storage");
                 thread.setDaemon(true);
                 return thread;
               }

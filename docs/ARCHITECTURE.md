@@ -3,7 +3,7 @@
 ## Modules
 
 ```
-swiftlogin/
+syauth/
   core/              no Bukkit/Paper/Adventure imports
   platform-paper/    plugin entry point, listeners, commands, messages, config, scheduler adapter
   api/               public interfaces and events for other plugins
@@ -14,7 +14,7 @@ Dependencies: `platform-paper` -> `core`, `api`. `api` -> paper-api (compileOnly
 ## Packages (target layout; create them when the task needs them)
 
 ```
-com.swiftlogin.core
+com.syauth.core
   account/    Account, NameNormalizer, NameValidator, PasswordPolicy, AccountService
   antibot/    AntiBotAction, AssessmentStore, AttackMode, ChallengeHistory, ChallengeService, Decision, JoinRateTracker, NameHeuristics, NameSeriesTracker, RiskAssessment, RiskEngine, RiskInput, RiskPresets, Signal
   audit/      AuditEvent, AuditType, AuditDetail, AuditService
@@ -23,19 +23,19 @@ com.swiftlogin.core
   net/        CidrSet, IpListLoader, IpPolicy
   storage/    AccountRepository, SqliteAccountRepository, Migrations, StorageExecutor, StorageException
 
-com.swiftlogin.platform.paper
-  SwiftLoginPlugin
+com.syauth.platform.paper
+  SyAuthPlugin
   antibot/    AntiBotService
   scheduler/  SchedulerAdapter, BukkitSchedulerAdapter
-  config/     SwiftLoginConfig (immutable, validated), ConfigLoader
+  config/     SyAuthConfig (immutable, validated), ConfigLoader
   message/    MessageCatalog, MessageService
   listener/   PreLoginListener, JoinQuitListener, RestrictionListener, CommandGate
   command/    LoginCommand, RegisterCommand, ChangePasswordCommand, UnregisterCommand, LogoutCommand, CaptchaCommand, AdminCommand, AdminTabCompleter
   logging/    SensitiveCommandMatcher, CommandLogFilter
   guard/      FailClosedGuard
 
-com.swiftlogin.api
-  SwiftLoginApi, SwiftLoginProvider, events/ (PlayerAuthenticatedEvent, AuthMethod)
+com.syauth.api
+  SyAuthApi, SyAuthProvider, events/ (PlayerAuthenticatedEvent, AuthMethod)
 ```
 
 ## Startup and failure behavior
@@ -127,8 +127,8 @@ AuthState: UNAUTHENTICATED_NEW | UNAUTHENTICATED_REGISTERED | AUTHENTICATED
 
 The `api` module provides programmatic integration for external plugins:
 
-- `SwiftLoginApi`: Thread-safe query interface (`isAuthenticated(Player)`, `isAuthenticated(String)`, `isRegistered(String)`).
-- `SwiftLoginProvider`: Static accessor with fail-closed semantics (throws `IllegalStateException` if disabled or guard is installed). Also registered to Bukkit's `ServicesManager`.
+- `SyAuthApi`: Thread-safe query interface (`isAuthenticated(Player)`, `isAuthenticated(String)`, `isRegistered(String)`).
+- `SyAuthProvider`: Static accessor with fail-closed semantics (throws `IllegalStateException` if disabled or guard is installed). Also registered to Bukkit's `ServicesManager`.
 - `PlayerAuthenticatedEvent`: Informative synchronous event fired on the main thread when a player completes authentication (`LOGIN`, `REGISTER`, or `FORCED`).
 
 ## Player flow (Stage 1 to Stage 3)

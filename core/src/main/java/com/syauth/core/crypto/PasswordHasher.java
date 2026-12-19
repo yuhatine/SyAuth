@@ -1,4 +1,4 @@
-package com.swiftlogin.core.crypto;
+package com.syauth.core.crypto;
 
 /** Service interface for hashing and verifying passwords using Argon2id. */
 public interface PasswordHasher {

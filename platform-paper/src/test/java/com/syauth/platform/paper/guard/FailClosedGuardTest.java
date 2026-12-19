@@ -1,11 +1,11 @@
-package com.swiftlogin.platform.paper.guard;
+package com.syauth.platform.paper.guard;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.swiftlogin.platform.paper.message.MessageCatalog;
-import com.swiftlogin.platform.paper.message.MessageService;
+import com.syauth.platform.paper.message.MessageCatalog;
+import com.syauth.platform.paper.message.MessageService;
 import java.lang.reflect.Proxy;
 import java.net.InetAddress;
 import java.util.Map;

@@ -1,4 +1,4 @@
-package com.swiftlogin.platform.paper.config;
+package com.syauth.platform.paper.config;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -473,8 +473,8 @@ public final class ConfigLoader {
       return new ConfigLoadResult.Failure(errors, warnings);
     }
 
-    SwiftLoginConfig.AuthConfig authConfig =
-        new SwiftLoginConfig.AuthConfig(
+    SyAuthConfig.AuthConfig authConfig =
+        new SyAuthConfig.AuthConfig(
             loginTimeoutSeconds,
             reminderIntervalSeconds,
             maxFailedAttempts,
@@ -483,65 +483,65 @@ public final class ConfigLoader {
             compiledNamePattern != null
                 ? compiledNamePattern
                 : Pattern.compile(DEFAULT_NAME_PATTERN),
-            new SwiftLoginConfig.PasswordConfig(
+            new SyAuthConfig.PasswordConfig(
                 minLength, maxLength, passwordBlacklist, passwordRejectNameSubstring),
             extraAllowedCommands);
 
-    SwiftLoginConfig.HashingConfig hashingConfig =
-        new SwiftLoginConfig.HashingConfig(memoryKib, iterations, parallelism, threads, queueSize);
+    SyAuthConfig.HashingConfig hashingConfig =
+        new SyAuthConfig.HashingConfig(memoryKib, iterations, parallelism, threads, queueSize);
 
-    SwiftLoginConfig.StorageConfig storageConfig =
-        new SwiftLoginConfig.StorageConfig(
+    SyAuthConfig.StorageConfig storageConfig =
+        new SyAuthConfig.StorageConfig(
             storageType != null ? storageType : DEFAULT_STORAGE_TYPE,
             sqliteFile != null ? sqliteFile : DEFAULT_STORAGE_SQLITE_FILE);
 
-    SwiftLoginConfig.PrivacyConfig privacyConfig = new SwiftLoginConfig.PrivacyConfig(storeIp);
+    SyAuthConfig.PrivacyConfig privacyConfig = new SyAuthConfig.PrivacyConfig(storeIp);
 
-    SwiftLoginConfig.IpConfig ipConfig =
-        new SwiftLoginConfig.IpConfig(treatLoopbackAsUnusable, exemptAddresses);
+    SyAuthConfig.IpConfig ipConfig =
+        new SyAuthConfig.IpConfig(treatLoopbackAsUnusable, exemptAddresses);
 
-    SwiftLoginConfig.SessionConfig sessionConfig =
-        new SwiftLoginConfig.SessionConfig(sessionEnabled, sessionTimeoutMinutes);
+    SyAuthConfig.SessionConfig sessionConfig =
+        new SyAuthConfig.SessionConfig(sessionEnabled, sessionTimeoutMinutes);
 
-    SwiftLoginConfig.BruteForceConfig bruteForceConfig =
-        new SwiftLoginConfig.BruteForceConfig(
+    SyAuthConfig.BruteForceConfig bruteForceConfig =
+        new SyAuthConfig.BruteForceConfig(
             bruteForceEnabled,
             windowSeconds,
             backoffMultiplier,
             maxLockSeconds,
-            new SwiftLoginConfig.ThrottleScopeConfig(nameIpMaxFailures, nameIpBaseLockSeconds),
-            new SwiftLoginConfig.ThrottleScopeConfig(ipMaxFailures, ipBaseLockSeconds),
-            new SwiftLoginConfig.ThrottleScopeConfig(nameMaxFailures, nameBaseLockSeconds));
+            new SyAuthConfig.ThrottleScopeConfig(nameIpMaxFailures, nameIpBaseLockSeconds),
+            new SyAuthConfig.ThrottleScopeConfig(ipMaxFailures, ipBaseLockSeconds),
+            new SyAuthConfig.ThrottleScopeConfig(nameMaxFailures, nameBaseLockSeconds));
 
-    SwiftLoginConfig.RegistrationConfig registrationConfig =
-        new SwiftLoginConfig.RegistrationConfig(maxAccountsPerIp);
+    SyAuthConfig.RegistrationConfig registrationConfig =
+        new SyAuthConfig.RegistrationConfig(maxAccountsPerIp);
 
-    SwiftLoginConfig.AuditConfig auditConfig =
-        new SwiftLoginConfig.AuditConfig(auditEnabled, auditRetentionDays);
+    SyAuthConfig.AuditConfig auditConfig =
+        new SyAuthConfig.AuditConfig(auditEnabled, auditRetentionDays);
 
-    SwiftLoginConfig.AntiBotConfig antiBotConfig =
-        new SwiftLoginConfig.AntiBotConfig(
+    SyAuthConfig.AntiBotConfig antiBotConfig =
+        new SyAuthConfig.AntiBotConfig(
             antiBotEnabled,
             antiBotMode,
             antiBotPreset,
             challengeThreshold,
             denyThreshold,
             allowlistNames,
-            new SwiftLoginConfig.ListsConfig(allowlistFile, greylistFile, blocklistFile),
-            new SwiftLoginConfig.JoinRateConfig(joinRateWindowSeconds),
-            new SwiftLoginConfig.NamesConfig(
+            new SyAuthConfig.ListsConfig(allowlistFile, greylistFile, blocklistFile),
+            new SyAuthConfig.JoinRateConfig(joinRateWindowSeconds),
+            new SyAuthConfig.NamesConfig(
                 rawSuspiciousPatterns,
                 compiledSuspiciousPatterns,
                 seriesDetection,
                 seriesWindowSeconds),
-            new SwiftLoginConfig.ClientConfig(brandCheckDelaySeconds, blockedBrands),
-            new SwiftLoginConfig.ChallengeConfig(codeLength, ttlSeconds, maxAttempts),
-            new SwiftLoginConfig.AttackModeConfig(
+            new SyAuthConfig.ClientConfig(brandCheckDelaySeconds, blockedBrands),
+            new SyAuthConfig.ChallengeConfig(codeLength, ttlSeconds, maxAttempts),
+            new SyAuthConfig.AttackModeConfig(
                 attackModeEnabled, triggerJoinsPer10s, cooldownSeconds),
             weightsMap);
 
-    SwiftLoginConfig resultConfig =
-        new SwiftLoginConfig(
+    SyAuthConfig resultConfig =
+        new SyAuthConfig(
             configVersion,
             language,
             authConfig,

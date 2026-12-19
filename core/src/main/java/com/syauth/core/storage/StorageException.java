@@ -1,4 +1,4 @@
-package com.swiftlogin.core.storage;
+package com.syauth.core.storage;
 
 /** Unchecked exception thrown when a database or storage operation fails. */
 public class StorageException extends RuntimeException {

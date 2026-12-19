@@ -1,7 +1,7 @@
-package com.swiftlogin.core.storage;
+package com.syauth.core.storage;
 
-import com.swiftlogin.core.account.Account;
-import com.swiftlogin.core.account.NewAccount;
+import com.syauth.core.account.Account;
+import com.syauth.core.account.NewAccount;
 import java.util.Optional;
 
 /**
@@ -77,7 +77,7 @@ public interface AccountRepository extends AutoCloseable {
    *
    * @param events list of audit events to insert
    */
-  default void insertAuditEvents(java.util.List<com.swiftlogin.core.audit.AuditEvent> events) {}
+  default void insertAuditEvents(java.util.List<com.syauth.core.audit.AuditEvent> events) {}
 
   /**
    * Queries the latest audit log entries for an account, ordered newest first.
@@ -86,7 +86,7 @@ public interface AccountRepository extends AutoCloseable {
    * @param limit maximum entries to retrieve
    * @return list of audit log events
    */
-  default java.util.List<com.swiftlogin.core.audit.AuditEvent> findAuditLogsByName(
+  default java.util.List<com.syauth.core.audit.AuditEvent> findAuditLogsByName(
       String nameLower, int limit) {
     return java.util.List.of();
   }

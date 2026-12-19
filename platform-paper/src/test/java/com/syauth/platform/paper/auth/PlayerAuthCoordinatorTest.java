@@ -1,17 +1,17 @@
-package com.swiftlogin.platform.paper.auth;
+package com.syauth.platform.paper.auth;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.swiftlogin.core.account.NameReservations;
-import com.swiftlogin.core.auth.AuthState;
-import com.swiftlogin.core.auth.AuthStateRegistry;
-import com.swiftlogin.platform.paper.config.SwiftLoginConfig;
-import com.swiftlogin.platform.paper.message.MessageCatalog;
-import com.swiftlogin.platform.paper.message.MessageService;
-import com.swiftlogin.platform.paper.scheduler.SchedulerAdapter;
-import com.swiftlogin.platform.paper.scheduler.Task;
+import com.syauth.core.account.NameReservations;
+import com.syauth.core.auth.AuthState;
+import com.syauth.core.auth.AuthStateRegistry;
+import com.syauth.platform.paper.config.SyAuthConfig;
+import com.syauth.platform.paper.message.MessageCatalog;
+import com.syauth.platform.paper.message.MessageService;
+import com.syauth.platform.paper.scheduler.SchedulerAdapter;
+import com.syauth.platform.paper.scheduler.Task;
 import java.lang.reflect.Proxy;
 import java.time.Clock;
 import java.time.Instant;
@@ -105,7 +105,7 @@ class PlayerAuthCoordinatorTest {
   private NameReservations reservations;
   private FailedAttemptTracker failedAttempts;
   private MessageService messageService;
-  private SwiftLoginConfig config;
+  private SyAuthConfig config;
   private Map<UUID, Player> onlinePlayers;
 
   @BeforeEach
@@ -127,26 +127,26 @@ class PlayerAuthCoordinatorTest {
     MessageCatalog catalog = new MessageCatalog(msgs, msgs, warning -> {});
     this.messageService = new MessageService(catalog);
 
-    SwiftLoginConfig.AuthConfig authConfig =
-        new SwiftLoginConfig.AuthConfig(
+    SyAuthConfig.AuthConfig authConfig =
+        new SyAuthConfig.AuthConfig(
             60,
             10,
             5,
             true,
             "^[a-zA-Z0-9_]{3,16}$",
             Pattern.compile("^[a-zA-Z0-9_]{3,16}$"),
-            new SwiftLoginConfig.PasswordConfig(8, 64),
+            new SyAuthConfig.PasswordConfig(8, 64),
             List.of());
     this.config =
-        new SwiftLoginConfig(
+        new SyAuthConfig(
             2,
             "en",
             authConfig,
-            new SwiftLoginConfig.HashingConfig(65536, 3, 1, 2, 64),
-            new SwiftLoginConfig.StorageConfig("sqlite", "accounts.db"),
-            new SwiftLoginConfig.PrivacyConfig(false),
-            new SwiftLoginConfig.IpConfig(true, List.of()),
-            new SwiftLoginConfig.SessionConfig(false, 10));
+            new SyAuthConfig.HashingConfig(65536, 3, 1, 2, 64),
+            new SyAuthConfig.StorageConfig("sqlite", "accounts.db"),
+            new SyAuthConfig.PrivacyConfig(false),
+            new SyAuthConfig.IpConfig(true, List.of()),
+            new SyAuthConfig.SessionConfig(false, 10));
   }
 
   private Player createMockPlayer(

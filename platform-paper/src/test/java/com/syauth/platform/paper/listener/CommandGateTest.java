@@ -1,4 +1,4 @@
-package com.swiftlogin.platform.paper.listener;
+package com.syauth.platform.paper.listener;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -24,8 +24,8 @@ class CommandGateTest {
     assertTrue(gate.isAllowed("/captcha ABCDE"));
     assertTrue(gate.isAllowed("verify ABCDE"));
     assertTrue(gate.isAllowed("/verify ABCDE"));
-    assertTrue(gate.isAllowed("/swiftlogin:captcha ABCDE"));
-    assertTrue(gate.isAllowed("/swiftlogin:verify ABCDE"));
+    assertTrue(gate.isAllowed("/syauth:captcha ABCDE"));
+    assertTrue(gate.isAllowed("/syauth:verify ABCDE"));
     assertTrue(gate.isAllowed("/CAPTCHA ABCDE"));
     assertTrue(gate.isAllowed("/VERIFY ABCDE"));
   }
@@ -53,11 +53,11 @@ class CommandGateTest {
 
   @Test
   void allowsNamespacedForms() {
-    assertTrue(gate.isAllowed("/swiftlogin:login myPassword"));
-    assertTrue(gate.isAllowed("/swiftlogin:l myPassword"));
-    assertTrue(gate.isAllowed("/swiftlogin:register myPassword"));
-    assertTrue(gate.isAllowed("/swiftlogin:reg myPassword"));
-    assertTrue(gate.isAllowed("/SWIFTLOGIN:LOGIN myPassword"));
+    assertTrue(gate.isAllowed("/syauth:login myPassword"));
+    assertTrue(gate.isAllowed("/syauth:l myPassword"));
+    assertTrue(gate.isAllowed("/syauth:register myPassword"));
+    assertTrue(gate.isAllowed("/syauth:reg myPassword"));
+    assertTrue(gate.isAllowed("/SYAUTH:LOGIN myPassword"));
   }
 
   @Test
@@ -75,7 +75,7 @@ class CommandGateTest {
     assertFalse(gate.isAllowed("/gamemode creative"));
     assertFalse(gate.isAllowed("/msg Steve hello"));
     assertFalse(gate.isAllowed("/me hello"));
-    assertFalse(gate.isAllowed("/swiftlogin:admin"));
+    assertFalse(gate.isAllowed("/syauth:admin"));
   }
 
   @Test

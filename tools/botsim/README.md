@@ -1,6 +1,6 @@
-# SwiftLogin Bot Simulator (`botsim`)
+# SyAuth Bot Simulator (`botsim`)
 
-A lightweight simulation script built with [Mineflayer](https://github.com/PrismarineJS/mineflayer) to stress-test and evaluate SwiftLogin's anti-bot protections, heuristics, captcha challenges, and automatic attack-mode transitions on Paper servers.
+A lightweight simulation script built with [Mineflayer](https://github.com/PrismarineJS/mineflayer) to stress-test and evaluate SyAuth's anti-bot protections, heuristics, captcha challenges, and automatic attack-mode transitions on Paper servers.
 
 > [!WARNING]
 > **LEGAL AND ETHICAL NOTICE**:
@@ -11,7 +11,7 @@ A lightweight simulation script built with [Mineflayer](https://github.com/Prism
 
 ## Prerequisites
 - **Node.js**: v18.0.0 or later (v24 LTS recommended)
-- **Local Minecraft Paper Server** running SwiftLogin in offline mode (`online-mode=false` in `server.properties`).
+- **Local Minecraft Paper Server** running SyAuth in offline mode (`online-mode=false` in `server.properties`).
 
 ---
 

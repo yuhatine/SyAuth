@@ -1,4 +1,4 @@
-package com.swiftlogin.platform.paper;
+package com.syauth.platform.paper;
 
 public record ServerInfo(String bukkitVersion, int javaFeatureVersion, boolean paper) {
 

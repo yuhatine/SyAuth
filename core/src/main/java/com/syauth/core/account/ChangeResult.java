@@ -1,4 +1,4 @@
-package com.swiftlogin.core.account;
+package com.syauth.core.account;
 
 /** Result outcome for a password change request. */
 public sealed interface ChangeResult {

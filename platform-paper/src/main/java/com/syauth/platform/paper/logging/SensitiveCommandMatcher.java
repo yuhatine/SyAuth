@@ -1,4 +1,4 @@
-package com.swiftlogin.platform.paper.logging;
+package com.syauth.platform.paper.logging;
 
 import java.util.Locale;
 import java.util.Set;
@@ -47,15 +47,16 @@ public final class SensitiveCommandMatcher {
     }
 
     String first = tokens[0].toLowerCase(Locale.ROOT);
-    if (first.startsWith("swiftlogin:")) {
-      first = first.substring("swiftlogin:".length());
+    if (first.startsWith("syauth:")) {
+      first = first.substring("syauth:".length());
     }
 
     if (SENSITIVE_COMMANDS.contains(first)) {
       return true;
     }
 
-    if (("swiftlogin".equals(first) || "slogin".equals(first)) && tokens.length >= 2) {
+    if (("syauth".equals(first) || "sya".equals(first) || "slogin".equals(first))
+        && tokens.length >= 2) {
       String sub = tokens[1].toLowerCase(Locale.ROOT);
       return "changepassword".equals(sub) || "changepass".equals(sub);
     }

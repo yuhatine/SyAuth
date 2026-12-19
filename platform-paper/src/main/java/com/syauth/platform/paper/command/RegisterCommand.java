@@ -1,18 +1,18 @@
-package com.swiftlogin.platform.paper.command;
+package com.syauth.platform.paper.command;
 
-import com.swiftlogin.api.event.AuthMethod;
-import com.swiftlogin.core.account.AccountService;
-import com.swiftlogin.core.account.NameNormalizer;
-import com.swiftlogin.core.account.PasswordIssue;
-import com.swiftlogin.core.account.RegisterResult;
-import com.swiftlogin.core.audit.AuditType;
-import com.swiftlogin.core.auth.AuthState;
-import com.swiftlogin.core.auth.AuthStateRegistry;
-import com.swiftlogin.core.net.IpPolicy;
-import com.swiftlogin.platform.paper.auth.PlayerAuthCoordinator;
-import com.swiftlogin.platform.paper.config.SwiftLoginConfig;
-import com.swiftlogin.platform.paper.message.MessageService;
-import com.swiftlogin.platform.paper.scheduler.SchedulerAdapter;
+import com.syauth.api.event.AuthMethod;
+import com.syauth.core.account.AccountService;
+import com.syauth.core.account.NameNormalizer;
+import com.syauth.core.account.PasswordIssue;
+import com.syauth.core.account.RegisterResult;
+import com.syauth.core.audit.AuditType;
+import com.syauth.core.auth.AuthState;
+import com.syauth.core.auth.AuthStateRegistry;
+import com.syauth.core.net.IpPolicy;
+import com.syauth.platform.paper.auth.PlayerAuthCoordinator;
+import com.syauth.platform.paper.config.SyAuthConfig;
+import com.syauth.platform.paper.message.MessageService;
+import com.syauth.platform.paper.scheduler.SchedulerAdapter;
 import java.net.InetSocketAddress;
 import java.util.Collections;
 import java.util.List;
@@ -34,8 +34,8 @@ public final class RegisterCommand implements CommandExecutor, TabCompleter {
   private final PlayerAuthCoordinator coordinator;
   private final SchedulerAdapter schedulerAdapter;
   private final MessageService messageService;
-  private final Supplier<SwiftLoginConfig> configSupplier;
-  private final com.swiftlogin.platform.paper.antibot.AntiBotService antiBotService;
+  private final Supplier<SyAuthConfig> configSupplier;
+  private final com.syauth.platform.paper.antibot.AntiBotService antiBotService;
 
   public RegisterCommand(
       AccountService accountService,
@@ -43,7 +43,7 @@ public final class RegisterCommand implements CommandExecutor, TabCompleter {
       PlayerAuthCoordinator coordinator,
       SchedulerAdapter schedulerAdapter,
       MessageService messageService,
-      Supplier<SwiftLoginConfig> configSupplier) {
+      Supplier<SyAuthConfig> configSupplier) {
     this(
         accountService,
         authStateRegistry,
@@ -60,8 +60,8 @@ public final class RegisterCommand implements CommandExecutor, TabCompleter {
       PlayerAuthCoordinator coordinator,
       SchedulerAdapter schedulerAdapter,
       MessageService messageService,
-      Supplier<SwiftLoginConfig> configSupplier,
-      com.swiftlogin.platform.paper.antibot.AntiBotService antiBotService) {
+      Supplier<SyAuthConfig> configSupplier,
+      com.syauth.platform.paper.antibot.AntiBotService antiBotService) {
     this.accountService = Objects.requireNonNull(accountService, "accountService cannot be null");
     this.authStateRegistry =
         Objects.requireNonNull(authStateRegistry, "authStateRegistry cannot be null");
@@ -114,10 +114,10 @@ public final class RegisterCommand implements CommandExecutor, TabCompleter {
       return true;
     }
 
-    SwiftLoginConfig config = configSupplier.get();
+    SyAuthConfig config = configSupplier.get();
     int configuredLimit = config != null ? config.registration().maxAccountsPerIp() : 0;
     Optional<String> ipKey = coordinator.getPlayerIpKey(player);
-    boolean bypass = player.hasPermission("swiftlogin.bypass.ip-limit");
+    boolean bypass = player.hasPermission("syauth.bypass.ip-limit");
 
     int limitToPass = 0;
     if (configuredLimit > 0 && ipKey.isPresent() && !bypass) {
@@ -168,7 +168,7 @@ public final class RegisterCommand implements CommandExecutor, TabCompleter {
   }
 
   private void sendPasswordIssue(Player player, PasswordIssue issue) {
-    SwiftLoginConfig config = configSupplier.get();
+    SyAuthConfig config = configSupplier.get();
     switch (issue) {
       case TOO_SHORT ->
           messageService.send(

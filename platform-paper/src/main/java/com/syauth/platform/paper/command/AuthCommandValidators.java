@@ -1,4 +1,4 @@
-package com.swiftlogin.platform.paper.command;
+package com.syauth.platform.paper.command;
 
 import java.util.Arrays;
 

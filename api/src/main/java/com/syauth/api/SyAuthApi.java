@@ -1,15 +1,15 @@
-package com.swiftlogin.api;
+package com.syauth.api;
 
 import java.util.concurrent.CompletableFuture;
 import org.bukkit.entity.Player;
 
 /**
- * Public developer API for SwiftLogin.
+ * Public developer API for SyAuth.
  *
- * <p>Obtain an instance through {@link SwiftLoginProvider#get()} or from Bukkit's {@link
+ * <p>Obtain an instance through {@link SyAuthProvider#get()} or from Bukkit's {@link
  * org.bukkit.plugin.ServicesManager}.
  */
-public interface SwiftLoginApi {
+public interface SyAuthApi {
 
   /**
    * Checks whether the given online player is currently authenticated.

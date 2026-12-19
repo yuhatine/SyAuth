@@ -1,8 +1,8 @@
-# SwiftLogin Configuration Reference
+# SyAuth Configuration Reference
 
 This document describes all configuration settings in `config.yml`, their default values, validation ranges, and reload behavior.
 
-The configuration is located at `plugins/SwiftLogin/config.yml`. It can be reloaded at runtime using `/swiftlogin reload`. Settings that require a full server restart are noted in the table below and will display a notice if modified during reload.
+The configuration is located at `plugins/SyAuth/config.yml`. It can be reloaded at runtime using `/syauth reload`. Settings that require a full server restart are noted in the table below and will display a notice if modified during reload.
 
 ---
 
@@ -11,7 +11,7 @@ The configuration is located at `plugins/SwiftLogin/config.yml`. It can be reloa
 | Key | Default | Allowed Range / Format | Restart Required | Description |
 |---|---|---|---|---|
 | `config-version` | `3` | Integer (`>= 1`) | No | Specification version for configuration file migration. |
-| `language` | `en` | Existing language code (`en`, `id`, etc.) | No | Active language code corresponding to `plugins/SwiftLogin/lang/<lang>.yml`. Falls back to `en` if missing. |
+| `language` | `en` | Existing language code (`en`, `id`, etc.) | No | Active language code corresponding to `plugins/SyAuth/lang/<lang>.yml`. Falls back to `en` if missing. |
 | `auth.login-timeout-seconds` | `60` | `10` to `600` | No | Maximum time in seconds an unauthenticated player has to log in or register before being kicked. |
 | `auth.reminder-interval-seconds` | `10` | `2` to `60` (must be `< login-timeout-seconds`) | No | Frequency in seconds between repeated authentication reminder prompts sent to unauthenticated players. |
 | `auth.max-failed-attempts` | `5` | `1` to `20` | No | Maximum failed `/login` attempts allowed before the player is disconnected for brute-force prevention. |
@@ -28,7 +28,7 @@ The configuration is located at `plugins/SwiftLogin/config.yml`. It can be reloa
 | `hashing.threads` | `0` | `0` to `16` | **Yes** | Dedicated hashing thread pool size. `0` detects available CPU cores automatically. |
 | `hashing.queue-size` | `32` | `1` to `1024` | **Yes** | Bounded queue capacity for pending hash jobs before rejecting requests with busy status. |
 | `storage.type` | `sqlite` | `sqlite` | **Yes** | Database storage backend type. Currently SQLite is supported. |
-| `storage.sqlite-file` | `accounts.db` | Filename without `/`, `\`, or `..` | **Yes** | SQLite database file relative to `plugins/SwiftLogin/`. |
+| `storage.sqlite-file` | `accounts.db` | Filename without `/`, `\`, or `..` | **Yes** | SQLite database file relative to `plugins/SyAuth/`. |
 | `privacy.store-ip` | `true` | `true` or `false` | **Yes** | When disabled, IP addresses are omitted from database records (stored as `NULL`). |
 | `ip.treat-loopback-as-unusable` | `true` | `true` or `false` | No | When enabled, loopback addresses (`127.0.0.1`, `::1`) yield an unusable IP key. |
 | `ip.exempt-addresses` | `[]` | List of string IP addresses | No | IP addresses exempted from IP security rules. |
@@ -74,7 +74,7 @@ The configuration is located at `plugins/SwiftLogin/config.yml`. It can be reloa
 
 ## Reload Behavior
 
-When `/swiftlogin reload` (or `/slogin reload`) is executed by an admin with `swiftlogin.admin`:
+When `/syauth reload` (or `/slogin reload`) is executed by an admin with `syauth.admin`:
 1. `config.yml` is parsed and validated against the rules above.
 2. If any validation error occurs:
    - The reload is aborted.

@@ -1,4 +1,4 @@
-package com.swiftlogin.platform.paper.logging;
+package com.syauth.platform.paper.logging;
 
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
