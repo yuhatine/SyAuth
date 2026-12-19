@@ -2,6 +2,9 @@
 **/build/
 build/
 
+# Eclipse / IDE build outputs
+bin/
+
 # Gradle
 .gradle/
 !gradle/wrapper/gradle-wrapper.jar
