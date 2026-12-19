@@ -119,6 +119,13 @@ SOFTWARE.
 - Project Source: https://github.com/snakeyaml/snakeyaml
 - License: Apache License, Version 2.0 — full text: https://www.apache.org/licenses/LICENSE-2.0.txt
 
+## 0.5.1 sqlite-jdbc
+
+- Component: SQLite JDBC driver (`org.xerial:sqlite-jdbc:3.53.4.0`) bundled **only** in the Velocity
+  artifact (Paper provides its own copy at runtime).
+- Project Source: https://github.com/xerial/sqlite-jdbc
+- License: Apache License, Version 2.0 — full text: https://www.apache.org/licenses/LICENSE-2.0.txt
+
 ## 0.6 Velocity API
 
 - Component: `com.velocitypowered:velocity-api:4.4.1`, **compile-time only** in the Velocity

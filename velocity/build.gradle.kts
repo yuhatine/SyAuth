@@ -18,8 +18,13 @@ tasks.withType<JavaCompile>().configureEach {
 dependencies {
     compileOnly(libs.velocity.api)
     testImplementation(libs.velocity.api)
+    // Velocity 4 constructs plugins through Guice; @Inject comes from Guice at runtime.
+    compileOnly(libs.guice)
     implementation(project(":core"))
     implementation(libs.snakeyaml)
+    // Velocity does not ship a SQLite driver (Paper does), so the standalone fallback needs one.
+    // Not relocated: sqlite-jdbc loads its native libraries from resource paths.
+    implementation(libs.sqlite.jdbc)
 }
 
 tasks.shadowJar {

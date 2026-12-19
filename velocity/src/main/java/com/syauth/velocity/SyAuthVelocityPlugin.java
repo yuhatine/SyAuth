@@ -1,11 +1,13 @@
 package com.syauth.velocity;
 
+import com.google.inject.Inject;
 import com.syauth.core.auth.SessionRecord;
 import com.syauth.core.auth.SessionService;
 import com.syauth.core.storage.StorageExecutor;
 import com.syauth.core.storage.StorageHandle;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
 import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
+import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.plugin.annotation.DataDirectory;
 import com.velocitypowered.api.proxy.ProxyServer;
 import java.nio.file.Path;
@@ -20,6 +22,13 @@ import org.slf4j.LoggerFactory;
  * Velocity-side SyAuth entry point: loads configuration, opens the shared database, registers
  * gate/switch/message listeners, and runs periodic session revalidation.
  */
+@Plugin(
+    id = "syauth",
+    name = "SyAuth",
+    version = "0.2.0",
+    description =
+        "SyAuth centralized authentication: database-backed cross-server sessions and Velocity authentication gate.",
+    authors = {"SyAuth", "omnifyproject"})
 public final class SyAuthVelocityPlugin {
 
   /** Plugin metadata id; must match {@code velocity-plugin.json}. */
@@ -38,6 +47,7 @@ public final class SyAuthVelocityPlugin {
   private com.velocitypowered.api.scheduler.ScheduledTask revalidationTask;
   private Path configFile;
 
+  @Inject
   public SyAuthVelocityPlugin(
       ProxyServer proxy, org.slf4j.Logger logger, @DataDirectory Path dataDirectory) {
     this.proxy = proxy;
@@ -74,7 +84,7 @@ public final class SyAuthVelocityPlugin {
       proxy
           .getEventManager()
           .register(
-              proxy,
+              this,
               new VelocityConnectionListener(
                   proxy,
                   config,

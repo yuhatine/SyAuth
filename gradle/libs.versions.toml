@@ -11,6 +11,7 @@ floodgate = "2.2.4-SNAPSHOT"
 hikari = "6.3.0"
 mysql = "9.7.0"
 snakeyaml = "2.3"
+guice = "7.0.0"
 velocity = "4.4.1"
 
 [libraries]
@@ -24,6 +25,7 @@ floodgate-api = { module = "org.geysermc.floodgate:api", version.ref = "floodgat
 hikari = { module = "com.zaxxer:HikariCP", version.ref = "hikari" }
 mysql-connector = { module = "com.mysql:mysql-connector-j", version.ref = "mysql" }
 snakeyaml = { module = "org.yaml:snakeyaml", version.ref = "snakeyaml" }
+guice = { module = "com.google.inject:guice", version.ref = "guice" }
 velocity-api = { module = "com.velocitypowered:velocity-api", version.ref = "velocity" }
 
 
