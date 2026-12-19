@@ -25,10 +25,10 @@
 A healthy Java-only startup log looks like:
 
 ```
-[SyAuth] Enabling SyAuth v0.1.0-SNAPSHOT
+[SyAuth] Enabling SyAuth v0.2.0
 [SyAuth] Runtime requirements OK
 [SyAuth] Floodgate is not installed. Bedrock auto-authentication is disabled; Java password authentication continues to work normally.
-[SyAuth] SyAuth 0.1.0-SNAPSHOT enabled on 1.21.4-..., Java 21
+[SyAuth] SyAuth 0.2.0 enabled on 1.21.4-..., Java 21
 ```
 
 With Floodgate installed (and `bedrock.enabled: true`) the third line becomes:

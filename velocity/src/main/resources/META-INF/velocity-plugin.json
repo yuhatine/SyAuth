@@ -1,7 +1,7 @@
 {
   "id": "syauth",
   "name": "SyAuth",
-  "version": "0.1.0-SNAPSHOT",
+  "version": "0.2.0",
   "description": "SyAuth centralized authentication: database-backed cross-server sessions and Velocity authentication gate.",
   "authors": ["SyAuth", "omnifyproject"],
   "dependencies": [],
