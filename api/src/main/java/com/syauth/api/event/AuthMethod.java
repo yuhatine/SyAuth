@@ -13,5 +13,17 @@ public enum AuthMethod {
   FORCED,
 
   /** Player was automatically authenticated via an active session. */
-  SESSION
+  SESSION,
+
+  /**
+   * Player was automatically authenticated because their Floodgate Bedrock identity matched a
+   * stored account.
+   */
+  BEDROCK_AUTO_LOGIN,
+
+  /**
+   * Player was automatically registered and authenticated as a Floodgate-verified Bedrock account
+   * with internally generated credentials.
+   */
+  BEDROCK_AUTO_REGISTER;
 }

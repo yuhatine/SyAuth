@@ -47,6 +47,18 @@ public final class PlayerAuthenticatedEvent extends Event {
     return method;
   }
 
+  /**
+   * Returns whether the player authenticated through Floodgate Bedrock identity verification.
+   *
+   * <p>Equivalent to {@code getMethod()} being {@link AuthMethod#BEDROCK_AUTO_LOGIN} or {@link
+   * AuthMethod#BEDROCK_AUTO_REGISTER}.
+   *
+   * @return true when authenticated via verified Bedrock auto-authentication
+   */
+  public boolean isBedrock() {
+    return method == AuthMethod.BEDROCK_AUTO_LOGIN || method == AuthMethod.BEDROCK_AUTO_REGISTER;
+  }
+
   @Override
   public HandlerList getHandlers() {
     return HANDLERS;

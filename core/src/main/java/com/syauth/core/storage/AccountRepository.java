@@ -20,6 +20,14 @@ public interface AccountRepository extends AutoCloseable {
    */
   Optional<Account> findByNameLower(String nameLower);
 
+  /**
+   * Looks up an account by its platform identity UUID.
+   *
+   * @param uuid platform identity UUID (for Bedrock accounts, the Floodgate UUID)
+   * @return account if found, or empty
+   */
+  Optional<Account> findByUuid(String uuid);
+
   /** Outcome of an account insertion attempt when subject to per-IP limits. */
   enum InsertOutcome {
     INSERTED,

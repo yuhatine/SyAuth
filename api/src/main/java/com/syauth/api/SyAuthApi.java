@@ -34,4 +34,13 @@ public interface SyAuthApi {
    * @return future completing with true if registered, false otherwise
    */
   CompletableFuture<Boolean> isRegistered(String name);
+
+  /**
+   * Asynchronously checks whether the account for the given username is bound to a verified
+   * Floodgate Bedrock identity.
+   *
+   * @param name player username
+   * @return future completing with true for Bedrock accounts, false otherwise
+   */
+  CompletableFuture<Boolean> isBedrockAccount(String name);
 }

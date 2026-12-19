@@ -41,6 +41,11 @@ class AuditServiceTest {
     }
 
     @Override
+    public java.util.Optional<com.syauth.core.account.Account> findByUuid(String uuid) {
+      return java.util.Optional.empty();
+    }
+
+    @Override
     public boolean insert(NewAccount account) {
       return false;
     }
@@ -125,6 +130,11 @@ class AuditServiceTest {
           @Override
           public java.util.Optional<com.syauth.core.account.Account> findByNameLower(
               String nameLower) {
+            return java.util.Optional.empty();
+          }
+
+          @Override
+          public java.util.Optional<com.syauth.core.account.Account> findByUuid(String uuid) {
             return java.util.Optional.empty();
           }
 

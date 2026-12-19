@@ -1,5 +1,7 @@
 package com.syauth.core.account;
 
+import com.syauth.core.bedrock.BedrockAuthOutcome;
+import com.syauth.core.bedrock.BedrockPasswordGenerator;
 import com.syauth.core.crypto.HashService;
 import com.syauth.core.crypto.Outcome;
 import com.syauth.core.storage.AccountRepository;
@@ -10,6 +12,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -32,6 +35,8 @@ public final class AccountService {
   private final boolean storeIp;
   private final Logger logger;
   private final Set<String> inFlightNames = ConcurrentHashMap.newKeySet();
+  private final BedrockPasswordGenerator bedrockPasswordGenerator = new BedrockPasswordGenerator();
+  private static final int MAX_BEDROCK_NAME_LENGTH = 32;
 
   public AccountService(
       AccountRepository repository,
@@ -142,7 +147,9 @@ public final class AccountService {
                           String phc = ok.value();
                           long now = clock.millis();
                           String regIp = storeIp ? ip : null;
-                          NewAccount newAccount = new NewAccount(nameKey, name, phc, now, regIp);
+                          NewAccount newAccount =
+                              new NewAccount(
+                                  nameKey, name, phc, now, regIp, null, AccountPlatform.JAVA);
 
                           return storageExecutor
                               .submit(() -> repository.insertLimited(newAccount, maxAccountsPerIp))
@@ -575,6 +582,220 @@ public final class AccountService {
         .whenComplete((res, ex) -> inFlightNames.remove(nameKey));
   }
 
+  private record BedrockLookup(Optional<Account> byUuid, Optional<Account> byName) {}
+
+  /**
+   * Authenticates or auto-registers a Bedrock player whose identity was verified by Floodgate.
+   *
+   * <p>Identity resolution is UUID-first: an account bound to {@code identityUuid} is the only
+   * account this player can ever be authenticated to. Name matches are used exclusively to detect
+   * collisions with accounts owned by a different identity; they never grant access. When no
+   * account exists and {@code autoRegister} is enabled, a random password is generated, hashed with
+   * the standard pipeline, stored under the {@link AccountPlatform#BEDROCK} platform, and zeroed
+   * without ever being logged or returned.
+   *
+   * @param name visible player username (may include a Floodgate prefix)
+   * @param identityUuid Floodgate-verified platform UUID
+   * @param ip client IP address
+   * @param autoRegister whether to create a new Bedrock account when none exists
+   * @param autoLogin whether to authenticate and record login for an existing Bedrock account
+   * @param maxAccountsPerIp maximum accounts per IP for registration (0 means unlimited)
+   * @param passwordLength generated password length (clamped to 16..64)
+   * @return future with a terminal outcome; never completes exceptionally
+   */
+  public CompletableFuture<BedrockAuthOutcome> bedrockAuthenticate(
+      String name,
+      String identityUuid,
+      String ip,
+      boolean autoRegister,
+      boolean autoLogin,
+      int maxAccountsPerIp,
+      int passwordLength) {
+    Objects.requireNonNull(name, "name cannot be null");
+    Objects.requireNonNull(identityUuid, "identityUuid cannot be null");
+
+    if (!isValidBedrockName(name) || identityUuid.isBlank() || identityUuid.length() > 64) {
+      return CompletableFuture.completedFuture(new BedrockAuthOutcome.Failure("invalid-identity"));
+    }
+
+    String nameKey = NameNormalizer.toKey(name);
+    if (!inFlightNames.add(nameKey)) {
+      return CompletableFuture.completedFuture(new BedrockAuthOutcome.Busy());
+    }
+
+    return storageExecutor
+        .submit(
+            () ->
+                new BedrockLookup(
+                    repository.findByUuid(identityUuid), repository.findByNameLower(nameKey)))
+        .thenCompose(
+            lookup -> {
+              if (lookup.byUuid().isPresent()) {
+                Account account = lookup.byUuid().get();
+                Optional<Account> nameOwner = lookup.byName();
+                if (nameOwner.isPresent()
+                    && !nameOwner.get().nameLower().equals(account.nameLower())) {
+                  return CompletableFuture.completedFuture(
+                      new BedrockAuthOutcome.NameCollision(nameOwner.get()));
+                }
+                return storageExecutor
+                    .submit(
+                        () -> {
+                          if (autoLogin) {
+                            repository.recordLogin(
+                                account.nameLower(), clock.millis(), storeIp ? ip : null);
+                          }
+                          return autoLogin
+                              ? (BedrockAuthOutcome)
+                                  new BedrockAuthOutcome.ExistingAuthenticated(account)
+                              : new BedrockAuthOutcome.ExistingNotAutoLoggedIn(account);
+                        })
+                    .exceptionally(ex -> new BedrockAuthOutcome.Failure(describe(ex)));
+              }
+
+              if (lookup.byName().isPresent()) {
+                return CompletableFuture.completedFuture(
+                    new BedrockAuthOutcome.NameCollision(lookup.byName().get()));
+              }
+
+              if (!autoRegister) {
+                return CompletableFuture.completedFuture(new BedrockAuthOutcome.NotRegistered());
+              }
+
+              return autoRegisterBedrock(
+                  name, nameKey, identityUuid, ip, autoLogin, maxAccountsPerIp, passwordLength);
+            })
+        .exceptionally(ex -> new BedrockAuthOutcome.Failure(describe(ex)))
+        .whenComplete((outcome, ex) -> inFlightNames.remove(nameKey));
+  }
+
+  private CompletableFuture<BedrockAuthOutcome> autoRegisterBedrock(
+      String name,
+      String nameKey,
+      String identityUuid,
+      String ip,
+      boolean autoLogin,
+      int maxAccountsPerIp,
+      int passwordLength) {
+    char[] password = bedrockPasswordGenerator.generate(passwordLength);
+    if (passwordPolicy.check(name, password).isPresent()) {
+      Arrays.fill(password, '\0');
+      return CompletableFuture.completedFuture(
+          new BedrockAuthOutcome.Failure("generated password rejected by policy"));
+    }
+
+    return hashService
+        .hash(password)
+        .thenCompose(
+            outcome -> {
+              if (outcome instanceof Outcome.Busy) {
+                return CompletableFuture.completedFuture(new BedrockAuthOutcome.Busy());
+              }
+              if (outcome instanceof Outcome.Error<String> err) {
+                return CompletableFuture.completedFuture(
+                    new BedrockAuthOutcome.Failure("Hashing error: " + err.cause().getMessage()));
+              }
+              if (outcome instanceof Outcome.Ok<String> ok) {
+                long now = clock.millis();
+                String recordedIp = storeIp ? ip : null;
+                NewAccount newAccount =
+                    new NewAccount(
+                        nameKey,
+                        name,
+                        ok.value(),
+                        now,
+                        recordedIp,
+                        identityUuid,
+                        AccountPlatform.BEDROCK);
+                return storageExecutor
+                    .submit(() -> repository.insertLimited(newAccount, maxAccountsPerIp))
+                    .thenCompose(
+                        insertOutcome -> {
+                          if (insertOutcome == AccountRepository.InsertOutcome.IP_LIMIT) {
+                            return CompletableFuture.completedFuture(
+                                new BedrockAuthOutcome.IpLimit(maxAccountsPerIp));
+                          }
+                          if (insertOutcome == AccountRepository.InsertOutcome.NAME_EXISTS) {
+                            return storageExecutor.submit(
+                                () -> {
+                                  Optional<Account> byUuid = repository.findByUuid(identityUuid);
+                                  if (byUuid.isPresent()) {
+                                    Account existing = byUuid.get();
+                                    if (autoLogin) {
+                                      repository.recordLogin(existing.nameLower(), now, recordedIp);
+                                      return (BedrockAuthOutcome)
+                                          new BedrockAuthOutcome.ExistingAuthenticated(existing);
+                                    }
+                                    return new BedrockAuthOutcome.ExistingNotAutoLoggedIn(existing);
+                                  }
+                                  return repository
+                                      .findByNameLower(nameKey)
+                                      .<BedrockAuthOutcome>map(
+                                          BedrockAuthOutcome.NameCollision::new)
+                                      .orElseGet(
+                                          () ->
+                                              new BedrockAuthOutcome.Failure(
+                                                  "Registration conflict"));
+                                });
+                          }
+                          return storageExecutor.submit(
+                              () -> {
+                                repository.recordLogin(nameKey, now, recordedIp);
+                                Optional<Account> inserted = repository.findByNameLower(nameKey);
+                                if (inserted.isEmpty()) {
+                                  return new BedrockAuthOutcome.Failure(
+                                      "Failed to load inserted account");
+                                }
+                                return (BedrockAuthOutcome)
+                                    new BedrockAuthOutcome.AutoRegistered(inserted.get());
+                              });
+                        });
+              }
+              return CompletableFuture.completedFuture(
+                  new BedrockAuthOutcome.Failure("Unknown hashing outcome"));
+            });
+  }
+
+  private static boolean isValidBedrockName(String name) {
+    if (name == null || name.isBlank() || name.length() > MAX_BEDROCK_NAME_LENGTH) {
+      return false;
+    }
+    for (int i = 0; i < name.length(); i++) {
+      char c = name.charAt(i);
+      if (Character.isWhitespace(c) || Character.isISOControl(c)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private static String describe(Throwable ex) {
+    Throwable cause = ex;
+    while (cause instanceof CompletionException && cause.getCause() != null) {
+      cause = cause.getCause();
+    }
+    String message = cause.getMessage();
+    return message != null && !message.isBlank()
+        ? "Storage error: " + message
+        : "Storage error: " + cause.getClass().getSimpleName();
+  }
+
+  /**
+   * Checks whether an account is bound to a verified Bedrock identity.
+   *
+   * @param name player username
+   * @return future completing with true for Bedrock accounts, false otherwise
+   */
+  public CompletableFuture<Boolean> isBedrockAccount(String name) {
+    if (name == null || name.isBlank()) {
+      return CompletableFuture.completedFuture(false);
+    }
+    String nameKey = NameNormalizer.toKey(name);
+    return storageExecutor
+        .submit(() -> repository.findByNameLower(nameKey).map(Account::bedrock).orElse(false))
+        .exceptionally(ex -> false);
+  }
+
   /**
    * Checks whether a username is registered.
    *
@@ -628,7 +849,11 @@ public final class AccountService {
                 opt.map(
                     acc ->
                         new AccountInfo(
-                            acc.realName(), acc.registeredAt(), acc.lastLoginAt(), acc.lastIp())))
+                            acc.realName(),
+                            acc.registeredAt(),
+                            acc.lastLoginAt(),
+                            acc.lastIp(),
+                            acc.bedrock())))
         .exceptionally(ex -> Optional.empty());
   }
 

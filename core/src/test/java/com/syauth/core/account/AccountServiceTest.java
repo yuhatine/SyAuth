@@ -657,6 +657,17 @@ class AccountServiceTest {
     }
 
     @Override
+    public Optional<Account> findByUuid(String uuid) {
+      if (failFind.get()) {
+        throw new StorageException("Simulated find failure");
+      }
+      if (uuid == null) {
+        return Optional.empty();
+      }
+      return accounts.values().stream().filter(a -> uuid.equals(a.uuid())).findFirst();
+    }
+
+    @Override
     public boolean insert(NewAccount account) {
       if (failInsert.get()) {
         throw new StorageException("Simulated insert failure");
@@ -673,7 +684,9 @@ class AccountServiceTest {
               account.registeredAt(),
               account.registeredIp(),
               null,
-              null);
+              null,
+              account.uuid(),
+              account.platform());
       return accounts.putIfAbsent(account.nameLower(), created) == null;
     }
 

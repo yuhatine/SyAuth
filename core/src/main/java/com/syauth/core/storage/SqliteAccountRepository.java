@@ -1,6 +1,7 @@
 package com.syauth.core.storage;
 
 import com.syauth.core.account.Account;
+import com.syauth.core.account.AccountPlatform;
 import com.syauth.core.account.NewAccount;
 import com.syauth.core.audit.AuditEvent;
 import com.syauth.core.audit.AuditType;
@@ -23,7 +24,7 @@ import java.util.Optional;
 /** SQLite implementation of {@link AccountRepository}. */
 public final class SqliteAccountRepository implements AccountRepository {
 
-  public static final int CURRENT_SCHEMA_VERSION = 3;
+  public static final int CURRENT_SCHEMA_VERSION = 4;
 
   private final Connection connection;
 
@@ -95,6 +96,29 @@ public final class SqliteAccountRepository implements AccountRepository {
     }
     if (currentVersion < 3) {
       applyMigration3();
+    }
+    if (currentVersion < 4) {
+      applyMigration4();
+    }
+  }
+
+  private void applyMigration4() throws SQLException {
+    boolean originalAutoCommit = connection.getAutoCommit();
+    connection.setAutoCommit(false);
+    try {
+      try (Statement stmt = connection.createStatement()) {
+        stmt.execute("ALTER TABLE accounts ADD COLUMN uuid TEXT;");
+        stmt.execute("ALTER TABLE accounts ADD COLUMN platform TEXT;");
+        stmt.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_accounts_uuid ON accounts(uuid) WHERE uuid IS NOT NULL;");
+        stmt.execute("PRAGMA user_version = 4;");
+      }
+      connection.commit();
+    } catch (SQLException e) {
+      connection.rollback();
+      throw e;
+    } finally {
+      connection.setAutoCommit(originalAutoCommit);
     }
   }
 
@@ -187,7 +211,7 @@ public final class SqliteAccountRepository implements AccountRepository {
     Objects.requireNonNull(nameLower, "nameLower cannot be null");
     String sql =
         """
-        SELECT id, name_lower, real_name, password_hash, registered_at, registered_ip, last_login_at, last_ip
+        SELECT id, name_lower, real_name, password_hash, registered_at, registered_ip, last_login_at, last_ip, uuid, platform
         FROM accounts
         WHERE name_lower = ?;
         """;
@@ -197,18 +221,7 @@ public final class SqliteAccountRepository implements AccountRepository {
         if (!rs.next()) {
           return Optional.empty();
         }
-        long id = rs.getLong("id");
-        String lower = rs.getString("name_lower");
-        String real = rs.getString("real_name");
-        String hash = rs.getString("password_hash");
-        long registeredAt = rs.getLong("registered_at");
-        String registeredIp = rs.getString("registered_ip");
-        long lastLoginVal = rs.getLong("last_login_at");
-        Long lastLoginAt = rs.wasNull() ? null : lastLoginVal;
-        String lastIp = rs.getString("last_ip");
-
-        return Optional.of(
-            new Account(id, lower, real, hash, registeredAt, registeredIp, lastLoginAt, lastIp));
+        return Optional.of(readAccount(rs));
       }
     } catch (SQLException e) {
       throw new StorageException("Failed to lookup account by name: " + nameLower, e);
@@ -216,12 +229,62 @@ public final class SqliteAccountRepository implements AccountRepository {
   }
 
   @Override
+  public Optional<Account> findByUuid(String uuid) {
+    Objects.requireNonNull(uuid, "uuid cannot be null");
+    String sql =
+        """
+        SELECT id, name_lower, real_name, password_hash, registered_at, registered_ip, last_login_at, last_ip, uuid, platform
+        FROM accounts
+        WHERE uuid = ?;
+        """;
+    try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+      stmt.setString(1, uuid);
+      try (ResultSet rs = stmt.executeQuery()) {
+        if (!rs.next()) {
+          return Optional.empty();
+        }
+        return Optional.of(readAccount(rs));
+      }
+    } catch (SQLException e) {
+      throw new StorageException("Failed to lookup account by platform identity", e);
+    }
+  }
+
+  private Account readAccount(ResultSet rs) throws SQLException {
+    long id = rs.getLong("id");
+    String lower = rs.getString("name_lower");
+    String real = rs.getString("real_name");
+    String hash = rs.getString("password_hash");
+    long registeredAt = rs.getLong("registered_at");
+    String registeredIp = rs.getString("registered_ip");
+    long lastLoginVal = rs.getLong("last_login_at");
+    Long lastLoginAt = rs.wasNull() ? null : lastLoginVal;
+    String lastIp = rs.getString("last_ip");
+    String uuid = rs.getString("uuid");
+    String platformRaw = rs.getString("platform");
+    AccountPlatform platform;
+    try {
+      platform = AccountPlatform.fromDb(platformRaw);
+    } catch (IllegalArgumentException e) {
+      throw new StorageException("Unknown account platform: " + platformRaw, e);
+    }
+
+    return new Account(
+        id, lower, real, hash, registeredAt, registeredIp, lastLoginAt, lastIp, uuid, platform);
+  }
+
+  private static boolean isUuidConflict(SQLException e) {
+    String message = e.getMessage();
+    return message != null && message.contains("accounts.uuid");
+  }
+
+  @Override
   public boolean insert(NewAccount account) {
     Objects.requireNonNull(account, "account cannot be null");
     String sql =
         """
-        INSERT INTO accounts (name_lower, real_name, password_hash, registered_at, registered_ip)
-        VALUES (?, ?, ?, ?, ?)
+        INSERT INTO accounts (name_lower, real_name, password_hash, registered_at, registered_ip, uuid, platform)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(name_lower) DO NOTHING;
         """;
     try (PreparedStatement stmt = connection.prepareStatement(sql)) {
@@ -234,9 +297,27 @@ public final class SqliteAccountRepository implements AccountRepository {
       } else {
         stmt.setNull(5, Types.VARCHAR);
       }
+      setIdentity(stmt, 6, account);
       return stmt.executeUpdate() > 0;
     } catch (SQLException e) {
+      if (isUuidConflict(e)) {
+        return false;
+      }
       throw new StorageException("Failed to insert account for " + account.nameLower(), e);
+    }
+  }
+
+  private static void setIdentity(PreparedStatement stmt, int index, NewAccount account)
+      throws SQLException {
+    if (account.uuid() != null) {
+      stmt.setString(index, account.uuid());
+    } else {
+      stmt.setNull(index, Types.VARCHAR);
+    }
+    if (account.platform() != null) {
+      stmt.setString(index + 1, account.platform().name());
+    } else {
+      stmt.setNull(index + 1, Types.VARCHAR);
     }
   }
 
@@ -249,8 +330,8 @@ public final class SqliteAccountRepository implements AccountRepository {
 
     String sql =
         """
-        INSERT INTO accounts (name_lower, real_name, password_hash, registered_at, registered_ip)
-        SELECT ?, ?, ?, ?, ?
+        INSERT INTO accounts (name_lower, real_name, password_hash, registered_at, registered_ip, uuid, platform)
+        SELECT ?, ?, ?, ?, ?, ?, ?
         WHERE NOT EXISTS (SELECT 1 FROM accounts WHERE name_lower = ?)
           AND (SELECT COUNT(*) FROM accounts WHERE registered_ip = ?) < ?;
         """;
@@ -260,14 +341,18 @@ public final class SqliteAccountRepository implements AccountRepository {
       stmt.setString(3, account.passwordHash());
       stmt.setLong(4, account.registeredAt());
       stmt.setString(5, account.registeredIp());
-      stmt.setString(6, account.nameLower());
-      stmt.setString(7, account.registeredIp());
-      stmt.setInt(8, maxPerIp);
+      setIdentity(stmt, 6, account);
+      stmt.setString(8, account.nameLower());
+      stmt.setString(9, account.registeredIp());
+      stmt.setInt(10, maxPerIp);
       int rows = stmt.executeUpdate();
       if (rows > 0) {
         return InsertOutcome.INSERTED;
       }
     } catch (SQLException e) {
+      if (isUuidConflict(e)) {
+        return InsertOutcome.NAME_EXISTS;
+      }
       throw new StorageException("Failed to insert limited account for " + account.nameLower(), e);
     }
 

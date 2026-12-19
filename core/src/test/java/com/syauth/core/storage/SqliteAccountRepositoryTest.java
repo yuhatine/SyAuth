@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.syauth.core.account.Account;
+import com.syauth.core.account.AccountPlatform;
 import com.syauth.core.account.NameNormalizer;
 import com.syauth.core.account.NewAccount;
 import java.nio.file.Path;
@@ -134,7 +135,7 @@ class SqliteAccountRepositoryTest {
   }
 
   @Test
-  void migratingFreshFileSetsUserVersionToThree(@TempDir Path tempDir) throws Exception {
+  void migratingFreshFileSetsUserVersionToFour(@TempDir Path tempDir) throws Exception {
     Path dbFile = tempDir.resolve("fresh.db");
     try (SqliteAccountRepository repository = new SqliteAccountRepository(dbFile)) {
       assertNotNull(repository);
@@ -144,12 +145,31 @@ class SqliteAccountRepositoryTest {
         Statement stmt = conn.createStatement()) {
       try (ResultSet rs = stmt.executeQuery("PRAGMA user_version;")) {
         assertTrue(rs.next());
-        assertEquals(3, rs.getInt(1));
+        assertEquals(4, rs.getInt(1));
       }
       try (ResultSet rs =
           stmt.executeQuery(
               "SELECT name FROM sqlite_master WHERE type='index' AND name='idx_accounts_registered_ip';")) {
         assertTrue(rs.next(), "idx_accounts_registered_ip should exist");
+      }
+      try (ResultSet rs =
+          stmt.executeQuery(
+              "SELECT name FROM sqlite_master WHERE type='index' AND name='idx_accounts_uuid';")) {
+        assertTrue(rs.next(), "idx_accounts_uuid should exist");
+      }
+      try (ResultSet rs = stmt.executeQuery("PRAGMA table_info(accounts);")) {
+        boolean uuidFound = false;
+        boolean platformFound = false;
+        while (rs.next()) {
+          if ("uuid".equals(rs.getString("name"))) {
+            uuidFound = true;
+          }
+          if ("platform".equals(rs.getString("name"))) {
+            platformFound = true;
+          }
+        }
+        assertTrue(uuidFound, "accounts.uuid column should exist");
+        assertTrue(platformFound, "accounts.platform column should exist");
       }
       try (ResultSet rs =
           stmt.executeQuery(
@@ -170,7 +190,7 @@ class SqliteAccountRepositoryTest {
   }
 
   @Test
-  void migratesChain1To3WithDataRetained(@TempDir Path tempDir) throws Exception {
+  void migratesChain1To4WithDataRetained(@TempDir Path tempDir) throws Exception {
     Path dbFile = tempDir.resolve("v1_chain.db");
     // Manually create schema version 1 and populate with a record
     try (Connection conn = DriverManager.getConnection("jdbc:sqlite:" + dbFile.toAbsolutePath());
@@ -195,7 +215,7 @@ class SqliteAccountRepositoryTest {
       stmt.execute("PRAGMA user_version = 1;");
     }
 
-    // Now open via repository to trigger migrations 2 and 3
+    // Now open via repository to trigger migrations 2, 3 and 4
     try (SqliteAccountRepository repository = new SqliteAccountRepository(dbFile)) {
       Optional<Account> found = repository.findByNameLower("notch");
       assertTrue(found.isPresent());
@@ -207,17 +227,22 @@ class SqliteAccountRepositoryTest {
       assertEquals("1.2.3.4", account.registeredIp());
     }
 
-    // Verify user_version is 3 and tables/indexes exist
+    // Verify user_version is 4 and tables/indexes exist
     try (Connection conn = DriverManager.getConnection("jdbc:sqlite:" + dbFile.toAbsolutePath());
         Statement stmt = conn.createStatement()) {
       try (ResultSet rs = stmt.executeQuery("PRAGMA user_version;")) {
         assertTrue(rs.next());
-        assertEquals(3, rs.getInt(1));
+        assertEquals(4, rs.getInt(1));
       }
       try (ResultSet rs =
           stmt.executeQuery(
               "SELECT name FROM sqlite_master WHERE type='index' AND name='idx_accounts_registered_ip';")) {
         assertTrue(rs.next(), "idx_accounts_registered_ip index must be present after migration");
+      }
+      try (ResultSet rs =
+          stmt.executeQuery(
+              "SELECT name FROM sqlite_master WHERE type='index' AND name='idx_accounts_uuid';")) {
+        assertTrue(rs.next(), "idx_accounts_uuid index must be present after migration");
       }
       try (ResultSet rs =
           stmt.executeQuery(
@@ -389,6 +414,51 @@ class SqliteAccountRepositoryTest {
           repository.findAuditLogsByName("target", 10);
       assertEquals(1, remaining.size());
       assertEquals(10000L, remaining.get(0).at());
+    }
+  }
+
+  @Test
+  void storesAndFindsBedrockIdentity(@TempDir Path tempDir) {
+    Path dbFile = tempDir.resolve("uuid.db");
+    try (SqliteAccountRepository repository = new SqliteAccountRepository(dbFile)) {
+      NewAccount bedrock =
+          new NewAccount(
+              "steve",
+              "Steve",
+              "$argon2id$hash",
+              1000L,
+              "1.2.3.4",
+              "uuid-1",
+              AccountPlatform.BEDROCK);
+      assertTrue(repository.insert(bedrock));
+
+      Optional<Account> byUuid = repository.findByUuid("uuid-1");
+      assertTrue(byUuid.isPresent());
+      assertEquals("uuid-1", byUuid.get().uuid());
+      assertEquals(AccountPlatform.BEDROCK, byUuid.get().platform());
+      assertTrue(byUuid.get().bedrock());
+
+      // A different visible name cannot reuse an existing identity UUID.
+      assertFalse(
+          repository.insert(
+              new NewAccount(
+                  "alex",
+                  "Alex",
+                  "$argon2id$hash2",
+                  1001L,
+                  "1.2.3.4",
+                  "uuid-1",
+                  AccountPlatform.BEDROCK)));
+      assertFalse(repository.findByUuid("uuid-missing").isPresent());
+
+      // Legacy Java accounts carry no identity metadata.
+      assertTrue(
+          repository.insert(new NewAccount("java", "Java", "$argon2id$hash3", 1002L, "1.2.3.4")));
+      Account javaAccount = repository.findByNameLower("java").orElseThrow();
+      assertNull(javaAccount.uuid());
+      assertNull(javaAccount.platform());
+      assertFalse(javaAccount.bedrock());
+      assertFalse(repository.findByUuid(javaAccount.uuid() == null ? "x" : "x").isPresent());
     }
   }
 }
