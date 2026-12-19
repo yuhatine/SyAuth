@@ -17,7 +17,8 @@ public record SyAuthConfig(
     BruteForceConfig bruteForce,
     RegistrationConfig registration,
     AuditConfig audit,
-    AntiBotConfig antiBot) {
+    AntiBotConfig antiBot,
+    BedrockConfig bedrock) {
 
   public SyAuthConfig {
     Objects.requireNonNull(language, "language cannot be null");
@@ -31,6 +32,36 @@ public record SyAuthConfig(
     Objects.requireNonNull(registration, "registration cannot be null");
     Objects.requireNonNull(audit, "audit cannot be null");
     Objects.requireNonNull(antiBot, "antiBot cannot be null");
+    Objects.requireNonNull(bedrock, "bedrock cannot be null");
+  }
+
+  public SyAuthConfig(
+      int configVersion,
+      String language,
+      AuthConfig auth,
+      HashingConfig hashing,
+      StorageConfig storage,
+      PrivacyConfig privacy,
+      IpConfig ip,
+      SessionConfig session,
+      BruteForceConfig bruteForce,
+      RegistrationConfig registration,
+      AuditConfig audit,
+      AntiBotConfig antiBot) {
+    this(
+        configVersion,
+        language,
+        auth,
+        hashing,
+        storage,
+        privacy,
+        ip,
+        session,
+        bruteForce,
+        registration,
+        audit,
+        antiBot,
+        defaultBedrock());
   }
 
   public SyAuthConfig(
@@ -300,5 +331,72 @@ public record SyAuthConfig(
         new ChallengeConfig(5, 30, 3),
         new AttackModeConfig(true, 0, 120),
         Collections.emptyMap());
+  }
+
+  /**
+   * Built-in Bedrock (Floodgate) authentication settings.
+   *
+   * @param enabled master switch for Bedrock auto-authentication
+   * @param autoRegister automatically register verified Bedrock players that have no account
+   * @param autoLogin automatically authenticate existing Bedrock accounts on join
+   * @param requireFloodgate must remain true; Bedrock identity requires Floodgate verification
+   * @param identity identity and collision-handling settings
+   * @param security generated-credential settings
+   * @param behavior dialog-bypass settings
+   */
+  public record BedrockConfig(
+      boolean enabled,
+      boolean autoRegister,
+      boolean autoLogin,
+      boolean requireFloodgate,
+      IdentityConfig identity,
+      SecurityConfig security,
+      BehaviorConfig behavior) {
+
+    public BedrockConfig {
+      Objects.requireNonNull(identity, "identity cannot be null");
+      Objects.requireNonNull(security, "security cannot be null");
+      Objects.requireNonNull(behavior, "behavior cannot be null");
+    }
+  }
+
+  /**
+   * Bedrock identity handling.
+   *
+   * @param useFloodgateUuid must remain true; the Floodgate UUID is the Bedrock identity
+   * @param preventNameCollision disconnect Bedrock players whose username is owned by another
+   *     account instead of letting them into the password flow
+   */
+  public record IdentityConfig(boolean useFloodgateUuid, boolean preventNameCollision) {}
+
+  /**
+   * Security settings for automatically generated Bedrock credentials.
+   *
+   * @param generateRandomPassword must remain true; auto-registration needs internal credentials
+   * @param neverLogGeneratedPassword must remain true; generated passwords must never be logged
+   * @param passwordLength length of generated passwords (16 to 64)
+   */
+  public record SecurityConfig(
+      boolean generateRandomPassword, boolean neverLogGeneratedPassword, int passwordLength) {}
+
+  /**
+   * Bedrock dialog behavior.
+   *
+   * @param bypassPasswordLogin skip the password flow for verified Bedrock players and run
+   *     auto-registration/auto-login instead
+   * @param bypassLoginDialog skip anti-bot captcha challenges for verified Bedrock players
+   */
+  public record BehaviorConfig(boolean bypassPasswordLogin, boolean bypassLoginDialog) {}
+
+  /** Default Bedrock configuration used when the section is absent. */
+  public static BedrockConfig defaultBedrock() {
+    return new BedrockConfig(
+        true,
+        true,
+        true,
+        true,
+        new IdentityConfig(true, true),
+        new SecurityConfig(true, true, 32),
+        new BehaviorConfig(true, true));
   }
 }

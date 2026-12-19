@@ -4,6 +4,7 @@ version: '${version}'
 api-version: '${apiVersion}'
 authors: [${authors}]
 description: ${description}
+softdepend: [floodgate]
 
 commands:
   register:

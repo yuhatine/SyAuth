@@ -11,7 +11,9 @@ import com.syauth.platform.paper.config.SyAuthConfig;
 import com.syauth.platform.paper.message.MessageService;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
@@ -36,6 +38,7 @@ public final class PreLoginListener implements Listener {
   private final LoginThrottle throttle;
   private final com.syauth.core.audit.AuditService auditService;
   private final Logger logger;
+  private final Predicate<UUID> bedrockVerified;
 
   public PreLoginListener(
       AccountService accountService,
@@ -52,7 +55,9 @@ public final class PreLoginListener implements Listener {
         configSupplier,
         null,
         null,
-        logger);
+        null,
+        logger,
+        null);
   }
 
   public PreLoginListener(
@@ -71,7 +76,9 @@ public final class PreLoginListener implements Listener {
         configSupplier,
         throttle,
         null,
-        logger);
+        null,
+        logger,
+        null);
   }
 
   private final AntiBotService antiBotService;
@@ -94,7 +101,8 @@ public final class PreLoginListener implements Listener {
         throttle,
         auditService,
         null,
-        logger);
+        logger,
+        null);
   }
 
   public PreLoginListener(
@@ -107,6 +115,30 @@ public final class PreLoginListener implements Listener {
       com.syauth.core.audit.AuditService auditService,
       AntiBotService antiBotService,
       Logger logger) {
+    this(
+        accountService,
+        nameReservations,
+        preLoginCache,
+        messageService,
+        configSupplier,
+        throttle,
+        auditService,
+        antiBotService,
+        logger,
+        null);
+  }
+
+  public PreLoginListener(
+      AccountService accountService,
+      NameReservations nameReservations,
+      PreLoginCache preLoginCache,
+      MessageService messageService,
+      Supplier<SyAuthConfig> configSupplier,
+      LoginThrottle throttle,
+      com.syauth.core.audit.AuditService auditService,
+      AntiBotService antiBotService,
+      Logger logger,
+      Predicate<UUID> bedrockVerified) {
     this.accountService = Objects.requireNonNull(accountService, "accountService cannot be null");
     this.nameReservations =
         Objects.requireNonNull(nameReservations, "nameReservations cannot be null");
@@ -117,6 +149,7 @@ public final class PreLoginListener implements Listener {
     this.auditService = auditService;
     this.antiBotService = antiBotService;
     this.logger = Objects.requireNonNull(logger, "logger cannot be null");
+    this.bedrockVerified = bedrockVerified;
   }
 
   @EventHandler(priority = EventPriority.LOWEST)
@@ -127,8 +160,14 @@ public final class PreLoginListener implements Listener {
 
     String name = event.getName();
     SyAuthConfig config = configSupplier.get();
+    boolean verifiedBedrock =
+        bedrockVerified != null
+            && config.bedrock().enabled()
+            && bedrockVerified.test(event.getUniqueId());
+    boolean bedrockDialogBypass =
+        verifiedBedrock && config.bedrock().behavior().bypassLoginDialog();
     Pattern pattern = config.auth().compiledNamePattern();
-    if (name == null || !pattern.matcher(name).matches()) {
+    if ((name == null || !pattern.matcher(name).matches()) && !verifiedBedrock) {
       if (auditService != null) {
         String ip = event.getAddress() != null ? IpPolicy.exact(event.getAddress()) : null;
         auditService.record(
@@ -200,7 +239,7 @@ public final class PreLoginListener implements Listener {
     }
 
     boolean challengeRequired = false;
-    if (antiBotService != null) {
+    if (antiBotService != null && !bedrockDialogBypass) {
       com.syauth.core.antibot.RiskAssessment assessment =
           antiBotService.evaluatePreLogin(name, event.getAddress(), registered, lastIp);
       SyAuthConfig currentConfig = configSupplier.get();

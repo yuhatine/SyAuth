@@ -1,5 +1,5 @@
 # Configuration file specification version.
-config-version: 3
+config-version: 4
 
 # Active language for plugin messages and logs.
 language: en
@@ -164,6 +164,38 @@ anti-bot:
     cooldown-seconds: 120
   # Custom risk score weights overriding default signal points (-100 to 200).
   weights: {}
+
+# Built-in Bedrock authentication through the Floodgate API (optional dependency).
+bedrock:
+  # Enable automatic registration and login for Floodgate-verified Bedrock players.
+  enabled: true
+  # Automatically register verified Bedrock players that have no account yet.
+  auto-register: true
+  # Automatically authenticate existing Bedrock accounts on join.
+  auto-login: true
+  # Must remain true: Bedrock identity is only trusted when verified by Floodgate.
+  require-floodgate: true
+  identity:
+    # Must remain true: the Floodgate UUID is the Bedrock account identity.
+    use-floodgate-uuid: true
+    # Disconnect Bedrock players whose username is owned by a different account instead of
+    # letting them into the password flow. Prevents Java/Bedrock account takeover.
+    prevent-name-collision: true
+  security:
+    # Must remain true when bedrock.auto-register is enabled: auto-registration stores an
+    # internally generated password hashed with the standard Argon2id pipeline.
+    generate-random-password: true
+    # Must remain true: generated credentials are never logged or exposed.
+    never-log-generated-password: true
+    # Length of generated passwords in characters (16 to 64, at least auth.password.min-length).
+    password-length: 32
+  behavior:
+    # Skip the password flow for verified Bedrock players and run auto-authentication instead.
+    # When false, verified Bedrock players use /register and /login like Java players.
+    bypass-password-login: true
+    # Skip anti-bot captcha challenges for verified Bedrock players. When false, Bedrock players
+    # run the captcha flow and are not auto-authenticated.
+    bypass-login-dialog: true
 
 
 

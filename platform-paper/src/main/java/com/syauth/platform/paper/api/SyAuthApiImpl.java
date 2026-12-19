@@ -39,4 +39,9 @@ public final class SyAuthApiImpl implements SyAuthApi {
   public CompletableFuture<Boolean> isRegistered(String name) {
     return accountService.isRegistered(name);
   }
+
+  @Override
+  public CompletableFuture<Boolean> isBedrockAccount(String name) {
+    return accountService.isBedrockAccount(name);
+  }
 }

@@ -275,7 +275,7 @@ class ConfigLoaderTest {
     ConfigLoadResult result = ConfigLoader.load(emptyConfig);
     assertTrue(result.isValid());
     SyAuthConfig config = result.config().get();
-    assertEquals(3, config.configVersion());
+    assertEquals(4, config.configVersion());
     assertEquals("en", config.language());
     assertEquals(60, config.auth().loginTimeoutSeconds());
     assertEquals(10, config.auth().reminderIntervalSeconds());
@@ -555,5 +555,133 @@ class ConfigLoaderTest {
     assertTrue(goodWeight.isValid());
     assertEquals(30, goodWeight.config().orElseThrow().antiBot().weights().get("greylist"));
     assertEquals(-50, goodWeight.config().orElseThrow().antiBot().weights().get("trusted-return"));
+  }
+
+  @Test
+  void loadsBedrockDefaultsWhenSectionAbsent() {
+    ConfigLoadResult result = ConfigLoader.load(parseYaml(validBaseYaml()));
+    assertTrue(result.isValid());
+    SyAuthConfig.BedrockConfig bedrock = result.config().orElseThrow().bedrock();
+    assertTrue(bedrock.enabled());
+    assertTrue(bedrock.autoRegister());
+    assertTrue(bedrock.autoLogin());
+    assertTrue(bedrock.requireFloodgate());
+    assertTrue(bedrock.identity().useFloodgateUuid());
+    assertTrue(bedrock.identity().preventNameCollision());
+    assertTrue(bedrock.security().generateRandomPassword());
+    assertTrue(bedrock.security().neverLogGeneratedPassword());
+    assertEquals(32, bedrock.security().passwordLength());
+    assertTrue(bedrock.behavior().bypassPasswordLogin());
+    assertTrue(bedrock.behavior().bypassLoginDialog());
+  }
+
+  @Test
+  void readsConfiguredBedrockSettings() {
+    YamlConfiguration cfg = parseYaml(validBaseYaml());
+    cfg.set("bedrock.enabled", true);
+    cfg.set("bedrock.auto-register", true);
+    cfg.set("bedrock.auto-login", true);
+    cfg.set("bedrock.identity.prevent-name-collision", false);
+    cfg.set("bedrock.security.password-length", 48);
+    ConfigLoadResult result = ConfigLoader.load(cfg);
+    assertTrue(result.isValid());
+    SyAuthConfig.BedrockConfig bedrock = result.config().orElseThrow().bedrock();
+    assertFalse(bedrock.identity().preventNameCollision());
+    assertEquals(48, bedrock.security().passwordLength());
+  }
+
+  @Test
+  void rejectsInsecureBedrockSettings() {
+    YamlConfiguration noFloodgate = parseYaml(validBaseYaml());
+    noFloodgate.set("bedrock.require-floodgate", false);
+    ConfigLoadResult r1 = ConfigLoader.load(noFloodgate);
+    assertFalse(r1.isValid());
+    assertTrue(r1.errors().stream().anyMatch(e -> e.contains("bedrock.require-floodgate")));
+
+    YamlConfiguration noUuid = parseYaml(validBaseYaml());
+    noUuid.set("bedrock.identity.use-floodgate-uuid", false);
+    ConfigLoadResult r2 = ConfigLoader.load(noUuid);
+    assertFalse(r2.isValid());
+    assertTrue(r2.errors().stream().anyMatch(e -> e.contains("use-floodgate-uuid")));
+
+    YamlConfiguration logPasswords = parseYaml(validBaseYaml());
+    logPasswords.set("bedrock.security.never-log-generated-password", false);
+    ConfigLoadResult r3 = ConfigLoader.load(logPasswords);
+    assertFalse(r3.isValid());
+    assertTrue(r3.errors().stream().anyMatch(e -> e.contains("never-log-generated-password")));
+
+    YamlConfiguration noRandom = parseYaml(validBaseYaml());
+    noRandom.set("bedrock.security.generate-random-password", false);
+    ConfigLoadResult r4 = ConfigLoader.load(noRandom);
+    assertFalse(r4.isValid());
+    assertTrue(r4.errors().stream().anyMatch(e -> e.contains("generate-random-password")));
+  }
+
+  @Test
+  void validatesBedrockPasswordLength() {
+    YamlConfiguration low = parseYaml(validBaseYaml());
+    low.set("bedrock.security.password-length", 15);
+    ConfigLoadResult r1 = ConfigLoader.load(low);
+    assertFalse(r1.isValid());
+    assertTrue(r1.errors().stream().anyMatch(e -> e.contains("bedrock.security.password-length")));
+
+    YamlConfiguration high = parseYaml(validBaseYaml());
+    high.set("bedrock.security.password-length", 65);
+    ConfigLoadResult r2 = ConfigLoader.load(high);
+    assertFalse(r2.isValid());
+    assertTrue(r2.errors().stream().anyMatch(e -> e.contains("bedrock.security.password-length")));
+
+    YamlConfiguration belowMin = parseYaml(validBaseYaml());
+    belowMin.set("auth.password.min-length", 20);
+    belowMin.set("auth.password.max-length", 64);
+    belowMin.set("bedrock.security.password-length", 16);
+    ConfigLoadResult r3 = ConfigLoader.load(belowMin);
+    assertFalse(r3.isValid());
+    assertTrue(r3.errors().stream().anyMatch(e -> e.contains("auth.password.min-length")));
+  }
+
+  @Test
+  void warnsOnRiskyBedrockCombinations() {
+    YamlConfiguration noAutoLogin = parseYaml(validBaseYaml());
+    noAutoLogin.set("bedrock.auto-login", false);
+    ConfigLoadResult r1 = ConfigLoader.load(noAutoLogin);
+    assertTrue(r1.isValid());
+    assertTrue(r1.warnings().stream().anyMatch(w -> w.contains("bedrock.auto-login")));
+
+    YamlConfiguration noBypass = parseYaml(validBaseYaml());
+    noBypass.set("bedrock.behavior.bypass-password-login", false);
+    ConfigLoadResult r2 = ConfigLoader.load(noBypass);
+    assertTrue(r2.isValid());
+    assertTrue(r2.warnings().stream().anyMatch(w -> w.contains("bypass-password-login")));
+  }
+
+  @Test
+  void disabledBedrockIgnoresInvariantChecks() {
+    YamlConfiguration disabled = parseYaml(validBaseYaml());
+    disabled.set("bedrock.enabled", false);
+    disabled.set("bedrock.require-floodgate", false);
+    disabled.set("bedrock.identity.use-floodgate-uuid", false);
+    disabled.set("bedrock.security.never-log-generated-password", false);
+    ConfigLoadResult result = ConfigLoader.load(disabled);
+    assertTrue(result.isValid(), "errors: " + result.errors());
+    assertFalse(result.config().orElseThrow().bedrock().enabled());
+  }
+
+  @Test
+  void bundledConfigYmlIsValidAndVersionFour() throws Exception {
+    YamlConfiguration bundled = new YamlConfiguration();
+    try (var in = getClass().getResourceAsStream("/config.yml")) {
+      assertTrue(in != null, "bundled config.yml must be on the classpath");
+      bundled.load(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+    }
+    assertEquals(4, bundled.getInt("config-version"));
+    assertEquals(4, ConfigLoader.BUNDLED_CONFIG_VERSION);
+    ConfigLoadResult result = ConfigLoader.load(bundled);
+    assertTrue(result.isValid(), "bundled config.yml errors: " + result.errors());
+    assertTrue(result.warnings().isEmpty(), "bundled config.yml warnings: " + result.warnings());
+    SyAuthConfig.BedrockConfig bedrock = result.config().orElseThrow().bedrock();
+    assertTrue(bedrock.enabled());
+    assertTrue(bedrock.autoLogin());
+    assertTrue(bedrock.requireFloodgate());
   }
 }

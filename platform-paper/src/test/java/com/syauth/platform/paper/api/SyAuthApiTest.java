@@ -276,6 +276,14 @@ class SyAuthApiTest {
     }
 
     @Override
+    public java.util.Optional<Account> findByUuid(String uuid) {
+      if (uuid == null) {
+        return java.util.Optional.empty();
+      }
+      return accounts.values().stream().filter(a -> uuid.equals(a.uuid())).findFirst();
+    }
+
+    @Override
     public boolean insert(NewAccount account) {
       if (accounts.containsKey(account.nameLower())) {
         return false;

@@ -232,6 +232,10 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
                           sender, "admin.info-registered-at", Map.of("registered_at", regTime));
                       messageService.send(
                           sender, "admin.info-last-login", Map.of("last_login", lastLogin));
+                      messageService.send(
+                          sender,
+                          "admin.info-platform",
+                          Map.of("platform", info.bedrock() ? "Bedrock" : "Java"));
                       messageService.send(sender, "admin.info-last-ip", Map.of("last_ip", lastIp));
                     }));
   }

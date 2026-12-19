@@ -173,6 +173,11 @@ class PreLoginAndJoinQuitListenerTest {
     }
 
     @Override
+    public Optional<com.syauth.core.account.Account> findByUuid(String uuid) {
+      return Optional.empty();
+    }
+
+    @Override
     public Optional<com.syauth.core.account.Account> findByNameLower(String nameLower) {
       if (throwException) {
         throw new com.syauth.core.storage.StorageException("Database unavailable", null);

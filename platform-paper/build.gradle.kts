@@ -7,7 +7,9 @@ dependencies {
     compileOnly(libs.paper.api)
     testImplementation(libs.paper.api)
     compileOnly(libs.log4j.core)
+    compileOnly(libs.floodgate.api)
     testImplementation(libs.log4j.core)
+    testRuntimeOnly(libs.sqlite.jdbc)
     implementation(project(":core"))
     implementation(project(":api"))
 }

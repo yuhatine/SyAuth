@@ -25,6 +25,9 @@ import com.syauth.platform.paper.api.SyAuthApiImpl;
 import com.syauth.platform.paper.auth.FailedAttemptTracker;
 import com.syauth.platform.paper.auth.PlayerAuthCoordinator;
 import com.syauth.platform.paper.auth.PreLoginCache;
+import com.syauth.platform.paper.bedrock.BedrockAuthService;
+import com.syauth.platform.paper.bedrock.FloodgateBridge;
+import com.syauth.platform.paper.bedrock.FloodgateBridgeFactory;
 import com.syauth.platform.paper.command.AdminCommand;
 import com.syauth.platform.paper.command.CaptchaCommand;
 import com.syauth.platform.paper.command.ChangePasswordCommand;
@@ -91,6 +94,7 @@ public final class SyAuthPlugin extends JavaPlugin {
   private Clock clock;
   private AuditService auditService;
   private AntiBotService antiBotService;
+  private BedrockAuthService bedrockAuthService;
   private Set<String> passwordBlacklist = Set.of();
   private boolean guardInstalled;
 
@@ -286,6 +290,19 @@ public final class SyAuthPlugin extends JavaPlugin {
               antiBotService);
       getServer().getPluginManager().registerEvents(restrictionListener, this);
 
+      FloodgateBridge floodgateBridge = FloodgateBridgeFactory.create(getLogger());
+      this.bedrockAuthService =
+          new BedrockAuthService(
+              floodgateBridge,
+              () -> this.config,
+              accountService,
+              coordinator,
+              messageService,
+              schedulerAdapter,
+              auditService,
+              getLogger());
+      logBedrockStatus();
+
       this.preLoginListener =
           new PreLoginListener(
               accountService,
@@ -296,7 +313,8 @@ public final class SyAuthPlugin extends JavaPlugin {
               coordinator.throttle(),
               auditService,
               antiBotService,
-              getLogger());
+              getLogger(),
+              bedrockAuthService::isVerifiedAtPreLogin);
       getServer().getPluginManager().registerEvents(preLoginListener, this);
 
       this.joinQuitListener =
@@ -306,7 +324,8 @@ public final class SyAuthPlugin extends JavaPlugin {
               messageService,
               antiBotService,
               () -> this.config,
-              schedulerAdapter);
+              schedulerAdapter,
+              bedrockAuthService);
       getServer().getPluginManager().registerEvents(joinQuitListener, this);
 
       // Register player and admin commands
@@ -509,6 +528,7 @@ public final class SyAuthPlugin extends JavaPlugin {
 
     this.config = newConfig;
     this.configLoadResult = loadResult;
+    logBedrockStatus();
     this.messageCatalog =
         MessageCatalog.load(langDir, newConfig.language(), this::getResource, getLogger()::warning);
     this.messageService = new MessageService(messageCatalog);
@@ -571,6 +591,25 @@ public final class SyAuthPlugin extends JavaPlugin {
               player.kick(kickMessage);
             }
           });
+    }
+  }
+
+  private void logBedrockStatus() {
+    if (bedrockAuthService == null) {
+      return;
+    }
+    boolean enabled = config != null && config.bedrock().enabled();
+    if (!enabled) {
+      getLogger().info("Bedrock auto-authentication is disabled (bedrock.enabled=false).");
+      return;
+    }
+    if (bedrockAuthService.isAvailable()) {
+      getLogger().info("Bedrock authentication enabled (Floodgate API detected).");
+    } else {
+      getLogger()
+          .warning(
+              "Floodgate is not installed. Bedrock auto-authentication is disabled; Java password"
+                  + " authentication continues to work normally.");
     }
   }
 

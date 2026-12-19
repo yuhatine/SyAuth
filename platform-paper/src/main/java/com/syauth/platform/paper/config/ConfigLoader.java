@@ -17,7 +17,7 @@ import org.bukkit.configuration.file.FileConfiguration;
 
 public final class ConfigLoader {
 
-  public static final int BUNDLED_CONFIG_VERSION = 3;
+  public static final int BUNDLED_CONFIG_VERSION = 4;
   public static final String DEFAULT_LANGUAGE = "en";
 
   public static final Set<String> KNOWN_SIGNAL_CODES =
@@ -469,6 +469,70 @@ public final class ConfigLoader {
       }
     }
 
+    boolean bedrockEnabled = config.getBoolean("bedrock.enabled", true);
+    boolean bedrockAutoRegister = config.getBoolean("bedrock.auto-register", true);
+    boolean bedrockAutoLogin = config.getBoolean("bedrock.auto-login", true);
+    boolean bedrockRequireFloodgate = config.getBoolean("bedrock.require-floodgate", true);
+    boolean bedrockUseFloodgateUuid =
+        config.getBoolean("bedrock.identity.use-floodgate-uuid", true);
+    boolean bedrockPreventNameCollision =
+        config.getBoolean("bedrock.identity.prevent-name-collision", true);
+    boolean bedrockGenerateRandomPassword =
+        config.getBoolean("bedrock.security.generate-random-password", true);
+    boolean bedrockNeverLogGeneratedPassword =
+        config.getBoolean("bedrock.security.never-log-generated-password", true);
+    int bedrockPasswordLength = config.getInt("bedrock.security.password-length", 32);
+    boolean bedrockBypassPasswordLogin =
+        config.getBoolean("bedrock.behavior.bypass-password-login", true);
+    boolean bedrockBypassLoginDialog =
+        config.getBoolean("bedrock.behavior.bypass-login-dialog", true);
+
+    if (bedrockEnabled) {
+      if (!bedrockRequireFloodgate) {
+        errors.add(
+            "bedrock.require-floodgate: value must be true; Bedrock identity requires Floodgate"
+                + " verification");
+      }
+      if (!bedrockUseFloodgateUuid) {
+        errors.add(
+            "bedrock.identity.use-floodgate-uuid: value must be true; the Floodgate UUID is the"
+                + " trusted Bedrock identity");
+      }
+      if (!bedrockNeverLogGeneratedPassword) {
+        errors.add(
+            "bedrock.security.never-log-generated-password: value must be true; generated"
+                + " credentials must never be logged");
+      }
+      if (bedrockAutoRegister && !bedrockGenerateRandomPassword) {
+        errors.add(
+            "bedrock.security.generate-random-password: value must be true when"
+                + " bedrock.auto-register is enabled");
+      }
+      if (!com.syauth.core.bedrock.BedrockPasswordGenerator.isValidLength(bedrockPasswordLength)) {
+        errors.add("bedrock.security.password-length: value must be between 16 and 64");
+      } else if (bedrockPasswordLength < minLength) {
+        errors.add(
+            "bedrock.security.password-length: value must be at least auth.password.min-length ("
+                + minLength
+                + ")");
+      }
+      if (bedrockAutoRegister && !bedrockAutoLogin) {
+        warnings.add(
+            "bedrock.auto-login is false while bedrock.auto-register is true; newly registered"
+                + " Bedrock players will be prompted for a password they never see");
+      }
+      if (!bedrockBypassPasswordLogin) {
+        warnings.add(
+            "bedrock.behavior.bypass-password-login is false; Bedrock auto-authentication is"
+                + " disabled and verified Bedrock players use the standard password flow");
+      }
+      if (!bedrockBypassLoginDialog) {
+        warnings.add(
+            "bedrock.behavior.bypass-login-dialog is false; verified Bedrock players run the"
+                + " anti-bot captcha flow like Java players and are not auto-authenticated");
+      }
+    }
+
     if (!errors.isEmpty()) {
       return new ConfigLoadResult.Failure(errors, warnings);
     }
@@ -540,6 +604,19 @@ public final class ConfigLoader {
                 attackModeEnabled, triggerJoinsPer10s, cooldownSeconds),
             weightsMap);
 
+    SyAuthConfig.BedrockConfig bedrockConfig =
+        new SyAuthConfig.BedrockConfig(
+            bedrockEnabled,
+            bedrockAutoRegister,
+            bedrockAutoLogin,
+            bedrockRequireFloodgate,
+            new SyAuthConfig.IdentityConfig(bedrockUseFloodgateUuid, bedrockPreventNameCollision),
+            new SyAuthConfig.SecurityConfig(
+                bedrockGenerateRandomPassword,
+                bedrockNeverLogGeneratedPassword,
+                bedrockPasswordLength),
+            new SyAuthConfig.BehaviorConfig(bedrockBypassPasswordLogin, bedrockBypassLoginDialog));
+
     SyAuthConfig resultConfig =
         new SyAuthConfig(
             configVersion,
@@ -553,7 +630,8 @@ public final class ConfigLoader {
             bruteForceConfig,
             registrationConfig,
             auditConfig,
-            antiBotConfig);
+            antiBotConfig,
+            bedrockConfig);
 
     return new ConfigLoadResult.Success(resultConfig, warnings);
   }
