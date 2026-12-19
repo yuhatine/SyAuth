@@ -9,16 +9,25 @@ import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Single-threaded executor that serializes all database access and owns the {@link
- * AccountRepository}.
+ * Single-threaded executor that serializes all database access and owns the underlying storage
+ * resource(s) it closes on shutdown.
  */
 public final class StorageExecutor implements AutoCloseable {
 
-  private final AccountRepository repository;
+  private final AutoCloseable resource;
   private final ExecutorService executor;
 
   public StorageExecutor(AccountRepository repository) {
-    this.repository = Objects.requireNonNull(repository, "repository cannot be null");
+    this((AutoCloseable) repository);
+  }
+
+  /**
+   * Creates an executor that closes the given resource when shut down.
+   *
+   * @param resource repository, session store, or composite handle to close
+   */
+  public StorageExecutor(AutoCloseable resource) {
+    this.resource = Objects.requireNonNull(resource, "resource cannot be null");
     this.executor =
         Executors.newSingleThreadExecutor(
             new ThreadFactory() {
@@ -29,10 +38,6 @@ public final class StorageExecutor implements AutoCloseable {
                 return thread;
               }
             });
-  }
-
-  public AccountRepository repository() {
-    return repository;
   }
 
   public <T> CompletableFuture<T> submit(Callable<T> task) {
@@ -60,7 +65,7 @@ public final class StorageExecutor implements AutoCloseable {
   @Override
   public void close() {
     try {
-      executor.submit(repository::close);
+      executor.submit(this::closeResource);
     } catch (Exception ignored) {
       // If executor was already closed or cannot accept tasks, close in fallback
     }
@@ -73,7 +78,15 @@ public final class StorageExecutor implements AutoCloseable {
       Thread.currentThread().interrupt();
       executor.shutdownNow();
     } finally {
-      repository.close();
+      closeResource();
+    }
+  }
+
+  private void closeResource() {
+    try {
+      resource.close();
+    } catch (Exception ignored) {
+      // best-effort close during shutdown
     }
   }
 }
