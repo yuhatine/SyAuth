@@ -6,5 +6,5 @@
   "authors": ["SyAuth", "omnifyproject"],
   "dependencies": [],
   "main": "com.syauth.velocity.SyAuthVelocityPlugin",
-  "sources": "https://github.com/yuhatine/SwiftLogin"
+  "sources": "https://github.com/yuhatine/SyAuth"
 }

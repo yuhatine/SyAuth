@@ -5,7 +5,7 @@ Status legend: `[ ]` not started · `[~]` in progress · `[x]` completed · `[!]
 This is the mandatory planning document for SyAuth Stage 3, written **before any source
 modification** and updated after implementation with actual results and deviations.
 
-Repository: `yuhatine/SwiftLogin` fork, branch `development`, HEAD at plan time `d6714d8`.
+Repository: `yuhatine/SyAuth` fork, branch `development`, HEAD at plan time `d6714d8`.
 
 ---
 
@@ -326,5 +326,5 @@ Decision (per spec "prioritize a reliable solution without unnecessary infrastru
 
 ### Final commit
 
-See `git log` on `development`; the Stage 3 work is pushed to `origin` (`yuhatine/SwiftLogin`)
+See `git log` on `development`; the Stage 3 work is pushed to `origin` (`yuhatine/SyAuth`)
 only, never to `upstream`.

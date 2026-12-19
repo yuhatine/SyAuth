@@ -12,7 +12,7 @@ deviations.
 
 - Upstream: `https://github.com/omnifyproject/SwiftLogin` (default branch `main`,
   head `85d09569f73c1bdb6cdb4ed48e3a0184b07cb4c6` at fork time).
-- Fork: `https://github.com/yuhatine/SwiftLogin` — inspected before reuse; its `main` was already
+- Fork: `https://github.com/yuhatine/SyAuth` — inspected before reuse; its `main` was already
   byte-identical to upstream `main` (`85d0956…`), so it was reused without rewriting history.
 - Remotes: `origin` = fork, `upstream` = `omnifyproject/SwiftLogin`. Work happens on branch
   `development`. No push is ever made to `upstream`.
@@ -293,7 +293,7 @@ New Bedrock-specific controls:
 
 ### Completed
 
-- [x] Repository setup: authenticated as `yuhatine`; fork `yuhatine/SwiftLogin` inspected (identical to
+- [x] Repository setup: authenticated as `yuhatine`; fork `yuhatine/SyAuth` inspected (identical to
       upstream `main` @ `85d0956`) and reused; `origin` = fork, `upstream` = omnifyproject; branch
       `development`; upstream history untouched.
 - [x] Rebranded packages, classes, artifacts, plugin metadata, commands, permissions, messages, docs,
@@ -318,7 +318,7 @@ New Bedrock-specific controls:
 ### Deviations and noted limitations
 
 1. **License blocker (resolved by owner decision)** — upstream has no license; no license was added.
-   The owner explicitly authorized pushing the derivative to the fork `yuhatine/SwiftLogin`; no
+   The owner explicitly authorized pushing the derivative to the fork `yuhatine/SyAuth`; no
    GitHub release is created. Redistribution beyond the owner's fork still requires the original
    copyright holder's authorization (§0).
 2. **AGENTS.md commit rule** — upstream agent rules say "do not run git commit or git push"; the
